@@ -403,100 +403,152 @@
                     </ResourceDictionary>
                 </TabItem.Resources>
 
-                <!-- Top: mode switch and the live preview stay in view; below them the main settings (all modes) and those of the chosen mode scroll. -->
+                <!-- Top: page switch (Standard for all modes, then one page per mode as extension) and the live preview stay in view. -->
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Top">
-                        <ListBox Style="{StaticResource Segmented}" SelectedIndex="{Binding OverlayModeIndex}">
-                            <ListBoxItem Content="{l:Loc Overlay_TabCaption}" />
-                            <ListBoxItem Content="{l:Loc Overlay_TabFast}" />
-                            <ListBoxItem Content="{l:Loc Overlay_TabCombined}" />
+                        <ListBox Style="{StaticResource Segmented}" SelectedIndex="{Binding OverlayPageIndex}">
+                            <ListBoxItem Content="{l:Loc Ov_PageStandard}" />
+                            <ListBoxItem>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{l:Loc Overlay_TabCaption}" />
+                                    <Ellipse Width="7" Height="7" Margin="7,2,0,0" Fill="#FF34C759" Visibility="{Binding IsCaptionMode, Converter={StaticResource BoolToVis}}" />
+                                </StackPanel>
+                            </ListBoxItem>
+                            <ListBoxItem>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{l:Loc Overlay_TabFast}" />
+                                    <Ellipse Width="7" Height="7" Margin="7,2,0,0" Fill="#FF34C759" Visibility="{Binding IsFastMode, Converter={StaticResource BoolToVis}}" />
+                                </StackPanel>
+                            </ListBoxItem>
+                            <ListBoxItem>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{l:Loc Overlay_TabCombined}" />
+                                    <Ellipse Width="7" Height="7" Margin="7,2,0,0" Fill="#FF34C759" Visibility="{Binding IsCombinedMode, Converter={StaticResource BoolToVis}}" />
+                                </StackPanel>
+                            </ListBoxItem>
                         </ListBox>
                         <local:OverlayPreview Margin="0,10,0,6" />
                     </StackPanel>
 
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel Margin="0,0,14,16" Grid.IsSharedSizeScope="True">
-                            <!-- Main settings: one place for everything the modes share -->
-                            <TextBlock Style="{StaticResource GroupCaption}" Text="{l:Loc Ov_AllModes}" Margin="14,10,0,6" />
-                            <Border Style="{StaticResource Card}">
-                                <StackPanel Margin="0,-1,0,0">
-                                    <ContentControl Content="{Binding CommonStyle}" ContentTemplate="{StaticResource CommonBasicRows}" />
-                                </StackPanel>
-                            </Border>
 
-                            <!-- Only the chosen mode -->
-                            <StackPanel Visibility="{Binding IsCaptionMode, Converter={StaticResource BoolToVis}}">
-                                <TextBlock Style="{StaticResource GroupCaption}" Text="{l:Loc Ov_OnlyCaption}" />
-                                <ContentControl Template="{StaticResource CaptionBasic}" />
-                            </StackPanel>
-                            <StackPanel Visibility="{Binding IsFastMode, Converter={StaticResource BoolToVis}}">
-                                <TextBlock Style="{StaticResource GroupCaption}" Text="{l:Loc Ov_OnlyFast}" />
-                                <ContentControl Template="{StaticResource FastBasic}" />
-                            </StackPanel>
-                            <StackPanel Visibility="{Binding IsCombinedMode, Converter={StaticResource BoolToVis}}">
-                                <TextBlock Style="{StaticResource GroupCaption}" Text="{l:Loc Ov_TopPart}" />
-                                <ContentControl Template="{StaticResource FastBasic}" />
-                                <TextBlock Style="{StaticResource GroupCaption}" Text="{l:Loc Ov_BottomPart}" />
-                                <ContentControl Template="{StaticResource CaptionBasic}" />
-                            </StackPanel>
+                            <!-- ── Standard: which mode is shown, and the look every mode shares ── -->
+                            <StackPanel Visibility="{Binding IsPageStandard, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Style="{StaticResource GroupCaption}" Text="{l:Loc Ov_ActiveMode}" Margin="14,10,0,6" />
+                                <Border Style="{StaticResource Card}">
+                                    <ListBox Style="{StaticResource Segmented}" SelectedIndex="{Binding OverlayModeIndex}" Margin="6">
+                                        <ListBoxItem Content="{l:Loc Overlay_TabCaption}" />
+                                        <ListBoxItem Content="{l:Loc Overlay_TabFast}" />
+                                        <ListBoxItem Content="{l:Loc Overlay_TabCombined}" />
+                                    </ListBox>
+                                </Border>
 
-                            <ToggleButton HorizontalAlignment="Center" Margin="0,18,0,0" Padding="18,6" Focusable="False" IsChecked="{Binding ShowOverlayDetails}">
-                                <ToggleButton.Style>
-                                    <Style TargetType="ToggleButton">
-                                        <Setter Property="Content" Value="{l:Loc Ov_MoreSettings}" />
-                                        <Style.Triggers>
-                                            <Trigger Property="IsChecked" Value="True">
-                                                <Setter Property="Content" Value="{l:Loc Ov_LessSettings}" />
-                                            </Trigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </ToggleButton.Style>
-                            </ToggleButton>
-
-                            <!-- Details, only on request -->
-                            <StackPanel Visibility="{Binding ShowOverlayDetails, Converter={StaticResource BoolToVis}}">
-                                <TextBlock Style="{StaticResource GroupCaption}" Text="{l:Loc Ov_AllModes}" />
+                                <TextBlock Style="{StaticResource GroupCaption}" Text="{l:Loc Ov_GroupLook}" />
                                 <Border Style="{StaticResource Card}">
                                     <StackPanel Margin="0,-1,0,0">
-                                        <ContentControl Content="{Binding CommonStyle}" ContentTemplate="{StaticResource CommonDetailRows}" />
-                                        <local:SettingRow Title="{l:Loc Ov_Fade}" Subtitle="{l:Loc Ov_FadeSub}">
-                                            <DockPanel>
-                                                <TextBlock Style="{StaticResource ValueText}" Text="{l:Loc Ov_V_Sec, Value={Binding OverlayFadeTimeoutSec}}" />
-                                                <Slider Minimum="0" Maximum="60" Value="{Binding OverlayFadeTimeoutSec}" IsSnapToTickEnabled="True" TickFrequency="1" />
-                                            </DockPanel>
-                                        </local:SettingRow>
-                                        <local:SettingRow Title="{l:Loc Ov_Sounds}" Subtitle="{l:Loc Ov_SoundsSub}">
-                                            <ToggleButton Style="{StaticResource Switch}" IsChecked="{Binding OverlayShowSoundTags}" />
-                                        </local:SettingRow>
+                                        <ContentControl Content="{Binding CommonStyle}" ContentTemplate="{StaticResource CommonBasicRows}" />
                                     </StackPanel>
                                 </Border>
-                                <TextBlock Style="{StaticResource GroupFootnote}" Text="{l:Loc Overlay_FullscreenHint}" />
 
-                                <StackPanel Visibility="{Binding IsCaptionMode, Converter={StaticResource BoolToVis}}">
-                                    <TextBlock Style="{StaticResource GroupCaption}" Text="{l:Loc Ov_OnlyCaption}" />
-                                    <ContentControl Template="{StaticResource CaptionDetail}" />
+                                <ToggleButton HorizontalAlignment="Center" Margin="0,18,0,0" Padding="18,6" Focusable="False" IsChecked="{Binding ShowOverlayDetails}">
+                                    <ToggleButton.Style>
+                                        <Style TargetType="ToggleButton">
+                                            <Setter Property="Content" Value="{l:Loc Ov_MoreSettings}" />
+                                            <Style.Triggers>
+                                                <Trigger Property="IsChecked" Value="True">
+                                                    <Setter Property="Content" Value="{l:Loc Ov_LessSettings}" />
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ToggleButton.Style>
+                                </ToggleButton>
+
+                                <StackPanel Visibility="{Binding ShowOverlayDetails, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Style="{StaticResource GroupCaption}" Text="{l:Loc Ov_GroupFont}" />
+                                    <Border Style="{StaticResource Card}">
+                                        <StackPanel Margin="0,-1,0,0">
+                                            <ContentControl Content="{Binding CommonStyle}" ContentTemplate="{StaticResource CommonDetailRows}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <TextBlock Style="{StaticResource GroupCaption}" Text="{l:Loc Ov_GroupBehaviour}" />
+                                    <Border Style="{StaticResource Card}">
+                                        <StackPanel Margin="0,-1,0,0">
+                                            <local:SettingRow Title="{l:Loc Ov_Fade}" Subtitle="{l:Loc Ov_FadeSub}">
+                                                <DockPanel>
+                                                    <TextBlock Style="{StaticResource ValueText}" Text="{l:Loc Ov_V_Sec, Value={Binding OverlayFadeTimeoutSec}}" />
+                                                    <Slider Minimum="0" Maximum="60" Value="{Binding OverlayFadeTimeoutSec}" IsSnapToTickEnabled="True" TickFrequency="1" />
+                                                </DockPanel>
+                                            </local:SettingRow>
+                                            <local:SettingRow Title="{l:Loc Ov_Sounds}" Subtitle="{l:Loc Ov_SoundsSub}">
+                                                <ToggleButton Style="{StaticResource Switch}" IsChecked="{Binding OverlayShowSoundTags}" />
+                                            </local:SettingRow>
+                                        </StackPanel>
+                                    </Border>
+                                    <TextBlock Style="{StaticResource GroupFootnote}" Text="{l:Loc Overlay_FullscreenHint}" />
                                 </StackPanel>
-                                <StackPanel Visibility="{Binding IsFastMode, Converter={StaticResource BoolToVis}}">
-                                    <TextBlock Style="{StaticResource GroupCaption}" Text="{l:Loc Ov_GroupPivot}" />
-                                    <ContentControl Template="{StaticResource FastDetail}" />
-                                </StackPanel>
-                                <StackPanel Visibility="{Binding IsCombinedMode, Converter={StaticResource BoolToVis}}">
-                                    <TextBlock Style="{StaticResource GroupCaption}" Text="{l:Loc Ov_GroupPivot}" />
-                                    <ContentControl Template="{StaticResource FastDetail}" />
-                                    <TextBlock Style="{StaticResource GroupCaption}" Text="{l:Loc Ov_BottomPart}" />
-                                    <ContentControl Template="{StaticResource CaptionDetail}" />
+
+                                <StackPanel Orientation="Horizontal" Margin="0,20,0,0" HorizontalAlignment="Center">
+                                    <Button Content="{l:Loc Overlay_MoveResize}" Command="{Binding EditOverlayPositionCommand}" />
+                                    <Button Content="{l:Loc Overlay_ResetStyle}" Command="{Binding ResetOverlayStyleCommand}" Margin="8,0,0,0" />
                                 </StackPanel>
                             </StackPanel>
 
-                            <StackPanel Orientation="Horizontal" Margin="0,20,0,0" HorizontalAlignment="Center">
-                                <Button Content="{l:Loc Overlay_MoveResize}" Command="{Binding EditOverlayPositionCommand}" />
-                                <Button Content="{l:Loc Overlay_ResetStyle}" Command="{Binding ResetOverlayStyleCommand}" Margin="8,0,0,0" />
+                            <!-- ── Caption: what only the Caption has ── -->
+                            <StackPanel Visibility="{Binding IsPageCaption, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Style="{StaticResource GroupCaption}" Text="{l:Loc Ov_OnlyCaption}" Margin="14,10,0,6" />
+                                <ContentControl Template="{StaticResource CaptionBasic}" />
+                                <StackPanel Visibility="{Binding ShowOverlayDetails, Converter={StaticResource BoolToVis}}">
+                                    <ContentControl Template="{StaticResource CaptionDetail}" Margin="0,10,0,0" />
+                                </StackPanel>
+                                <ToggleButton HorizontalAlignment="Center" Margin="0,18,0,0" Padding="18,6" Focusable="False" IsChecked="{Binding ShowOverlayDetails}">
+                                    <ToggleButton.Style>
+                                        <Style TargetType="ToggleButton">
+                                            <Setter Property="Content" Value="{l:Loc Ov_MoreSettings}" />
+                                            <Style.Triggers>
+                                                <Trigger Property="IsChecked" Value="True">
+                                                    <Setter Property="Content" Value="{l:Loc Ov_LessSettings}" />
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ToggleButton.Style>
+                                </ToggleButton>
+                            </StackPanel>
+
+                            <!-- ── Fast Reading: what only Fast Reading has ── -->
+                            <StackPanel Visibility="{Binding IsPageFast, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Style="{StaticResource GroupCaption}" Text="{l:Loc Ov_OnlyFast}" Margin="14,10,0,6" />
+                                <ContentControl Template="{StaticResource FastBasic}" />
+                                <StackPanel Visibility="{Binding ShowOverlayDetails, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Style="{StaticResource GroupCaption}" Text="{l:Loc Ov_GroupPivot}" />
+                                    <ContentControl Template="{StaticResource FastDetail}" />
+                                </StackPanel>
+                                <ToggleButton HorizontalAlignment="Center" Margin="0,18,0,0" Padding="18,6" Focusable="False" IsChecked="{Binding ShowOverlayDetails}">
+                                    <ToggleButton.Style>
+                                        <Style TargetType="ToggleButton">
+                                            <Setter Property="Content" Value="{l:Loc Ov_MoreSettings}" />
+                                            <Style.Triggers>
+                                                <Trigger Property="IsChecked" Value="True">
+                                                    <Setter Property="Content" Value="{l:Loc Ov_LessSettings}" />
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ToggleButton.Style>
+                                </ToggleButton>
+                            </StackPanel>
+
+                            <!-- ── Combined: uses the two above, nothing of its own to set ── -->
+                            <StackPanel Visibility="{Binding IsPageCombined, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Style="{StaticResource GroupFootnote}" Margin="14,18,14,0" FontSize="14" Text="{l:Loc Ov_CombinedInfo}" />
+                                <StackPanel Orientation="Horizontal" Margin="0,18,0,0" HorizontalAlignment="Center">
+                                    <Button Content="{l:Loc Ov_GoFast}" Command="{Binding ShowOverlayPageCommand}" CommandParameter="2" />
+                                    <Button Content="{l:Loc Ov_GoCaption}" Command="{Binding ShowOverlayPageCommand}" CommandParameter="1" Margin="8,0,0,0" />
+                                </StackPanel>
                             </StackPanel>
                         </StackPanel>
                     </ScrollViewer>
                 </DockPanel>
             </TabItem>
-
             <!-- ───────────── Hotkeys ───────────── -->
             <TabItem Header="{l:Loc Tab_Hotkeys}" x:Name="HotkeysTab">
                 <StackPanel>

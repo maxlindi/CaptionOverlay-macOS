@@ -406,4 +406,10 @@ Details are in the log folder.</value></data>
   <data name="Ov_AllModes" xml:space="preserve"><value>All modes</value></data>
   <data name="Ov_OnlyCaption" xml:space="preserve"><value>Caption only</value></data>
   <data name="Ov_OnlyFast" xml:space="preserve"><value>Fast Reading only</value></data>
+  <data name="Ov_PageStandard" xml:space="preserve"><value>Standard</value></data>
+  <data name="Ov_ActiveMode" xml:space="preserve"><value>Display mode</value></data>
+  <data name="Ov_GroupLook" xml:space="preserve"><value>Look (all modes)</value></data>
+  <data name="Ov_CombinedInfo" xml:space="preserve"><value>Combined shows Fast Reading on top and the Caption below. You set each of the two on its own page.</value></data>
+  <data name="Ov_GoFast" xml:space="preserve"><value>Set up Fast Reading</value></data>
+  <data name="Ov_GoCaption" xml:space="preserve"><value>Set up Caption</value></data>
 </root>

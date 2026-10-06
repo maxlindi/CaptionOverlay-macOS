@@ -132,7 +132,7 @@ public sealed class OverlayPreview : Border
         return new WordCue(pause ? 650 : 0, emphasis);
     }
 
-    private bool WordMode => _vm?.OverlayModeIndex != (int)OverlayMode.Caption;
+    private bool WordMode => _vm?.OverlayPreviewMode != (int)OverlayMode.Caption;
 
     private void UpdateTimer()
     {
@@ -191,7 +191,7 @@ public sealed class OverlayPreview : Border
         {
             return;
         }
-        var mode = (OverlayMode)Math.Clamp(_vm.OverlayModeIndex, 0, 2);
+        var mode = (OverlayMode)Math.Clamp(_vm.OverlayPreviewMode, 0, 2);
         if (mode == OverlayMode.Caption)
         {
             // Caption only: the running text fills the preview from the top left, as it flows in the real overlay.

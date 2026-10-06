@@ -263,6 +263,28 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
 
     public bool IsCombinedMode => OverlayModeIndex == (int)OverlayMode.Combined;
 
+    /// <summary>
+    /// Page of the Overlay tab (not saved): 0 = Standard (the look every mode shares), then one page per display mode
+    /// as extension (1 Caption, 2 Fast Reading, 3 Combined). Different from <see cref="OverlayModeIndex"/>, the mode in use.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsPageStandard), nameof(IsPageCaption), nameof(IsPageFast), nameof(IsPageCombined))]
+    public partial int OverlayPageIndex { get; set; }
+
+    public bool IsPageStandard => OverlayPageIndex == 0;
+
+    public bool IsPageCaption => OverlayPageIndex == 1;
+
+    public bool IsPageFast => OverlayPageIndex == 2;
+
+    public bool IsPageCombined => OverlayPageIndex == 3;
+
+    /// <summary>The mode the preview shows: the one of the page being edited, on the Standard page the one in use.</summary>
+    public int OverlayPreviewMode => OverlayPageIndex == 0 ? OverlayModeIndex : OverlayPageIndex - 1;
+
+    [RelayCommand]
+    private void ShowOverlayPage(string page) => OverlayPageIndex = int.Parse(page, CultureInfo.InvariantCulture);
+
     [ObservableProperty] public partial double OverlayWordsPerMinute { get; set; }
     [ObservableProperty] public partial double OverlayWordGroupSize { get; set; }
     [ObservableProperty] public partial string OverlayPivotColor { get; set; } = "";

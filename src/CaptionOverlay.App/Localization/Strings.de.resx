@@ -411,4 +411,10 @@ Details stehen im Protokollordner.</value></data>
   <data name="Ov_AllModes" xml:space="preserve"><value>Für alle Modi</value></data>
   <data name="Ov_OnlyCaption" xml:space="preserve"><value>Nur Caption</value></data>
   <data name="Ov_OnlyFast" xml:space="preserve"><value>Nur Fast Reading</value></data>
+  <data name="Ov_PageStandard" xml:space="preserve"><value>Standard</value></data>
+  <data name="Ov_ActiveMode" xml:space="preserve"><value>Anzeigemodus</value></data>
+  <data name="Ov_GroupLook" xml:space="preserve"><value>Aussehen (alle Modi)</value></data>
+  <data name="Ov_CombinedInfo" xml:space="preserve"><value>Kombiniert zeigt oben Fast Reading und darunter Caption. Beide stellst du auf ihrer eigenen Seite ein.</value></data>
+  <data name="Ov_GoFast" xml:space="preserve"><value>Fast Reading einstellen</value></data>
+  <data name="Ov_GoCaption" xml:space="preserve"><value>Caption einstellen</value></data>
 </root>
