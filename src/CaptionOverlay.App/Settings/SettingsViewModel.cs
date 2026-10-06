@@ -248,42 +248,24 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     /// </summary>
     public OverlayStyleViewModel CommonStyle { get; }
     /// <summary>The Overlay tab shows the few common settings; this opens the detailed ones (not saved).</summary>
-    [ObservableProperty] public partial bool ShowOverlayDetails { get; set; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowCaptionDetails), nameof(ShowFastDetails))]
+    public partial bool ShowOverlayDetails { get; set; }
     [ObservableProperty] public partial double OverlayLinesShown { get; set; }
     [ObservableProperty] public partial double OverlayFadeTimeoutSec { get; set; }
     [ObservableProperty] public partial bool OverlayAnimateLines { get; set; }
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsCaptionMode), nameof(IsFastMode), nameof(IsCombinedMode))]
+    [NotifyPropertyChangedFor(nameof(HasCaptionPart), nameof(HasFastPart), nameof(ShowCaptionDetails), nameof(ShowFastDetails))]
     public partial int OverlayModeIndex { get; set; }
 
-    /// <summary>Each display mode has its own page in the Overlay tab.</summary>
-    public bool IsCaptionMode => OverlayModeIndex == (int)OverlayMode.Caption;
+    /// <summary>The display in use shows the Caption lines / the Fast Reading word; settings rows only appear for the parts that are shown.</summary>
+    public bool HasCaptionPart => OverlayModeIndex != (int)OverlayMode.FastReading;
 
-    public bool IsFastMode => OverlayModeIndex == (int)OverlayMode.FastReading;
+    public bool HasFastPart => OverlayModeIndex != (int)OverlayMode.Caption;
 
-    public bool IsCombinedMode => OverlayModeIndex == (int)OverlayMode.Combined;
+    public bool ShowCaptionDetails => ShowOverlayDetails && HasCaptionPart;
 
-    /// <summary>
-    /// Page of the Overlay tab (not saved): 0 = Standard (the look every mode shares), then one page per display mode
-    /// as extension (1 Caption, 2 Fast Reading, 3 Combined). Different from <see cref="OverlayModeIndex"/>, the mode in use.
-    /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsPageStandard), nameof(IsPageCaption), nameof(IsPageFast), nameof(IsPageCombined))]
-    public partial int OverlayPageIndex { get; set; }
-
-    public bool IsPageStandard => OverlayPageIndex == 0;
-
-    public bool IsPageCaption => OverlayPageIndex == 1;
-
-    public bool IsPageFast => OverlayPageIndex == 2;
-
-    public bool IsPageCombined => OverlayPageIndex == 3;
-
-    /// <summary>The mode the preview shows: the one of the page being edited, on the Standard page the one in use.</summary>
-    public int OverlayPreviewMode => OverlayPageIndex == 0 ? OverlayModeIndex : OverlayPageIndex - 1;
-
-    [RelayCommand]
-    private void ShowOverlayPage(string page) => OverlayPageIndex = int.Parse(page, CultureInfo.InvariantCulture);
+    public bool ShowFastDetails => ShowOverlayDetails && HasFastPart;
 
     [ObservableProperty] public partial double OverlayWordsPerMinute { get; set; }
     [ObservableProperty] public partial double OverlayWordGroupSize { get; set; }

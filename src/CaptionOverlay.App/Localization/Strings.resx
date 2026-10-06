@@ -412,4 +412,12 @@ Details are in the log folder.</value></data>
   <data name="Ov_CombinedInfo" xml:space="preserve"><value>Combined shows Fast Reading on top and the Caption below. You set each of the two on its own page.</value></data>
   <data name="Ov_GoFast" xml:space="preserve"><value>Set up Fast Reading</value></data>
   <data name="Ov_GoCaption" xml:space="preserve"><value>Set up Caption</value></data>
+  <data name="Ov_GroupText" xml:space="preserve"><value>Text</value></data>
+  <data name="Ov_GroupBackground" xml:space="preserve"><value>Background</value></data>
+  <data name="Ov_GroupFlow" xml:space="preserve"><value>Flow</value></data>
+  <data name="Ov_GroupSpeech" xml:space="preserve"><value>Making speech visible</value></data>
+  <data name="Ov_GroupPosition" xml:space="preserve"><value>Position and behaviour</value></data>
+  <data name="Ov_SizeFast" xml:space="preserve"><value>Size (Fast Reading)</value></data>
+  <data name="Ov_SizeCaption" xml:space="preserve"><value>Size (Caption)</value></data>
+  <data name="Ov_Position" xml:space="preserve"><value>Position</value></data>
 </root>

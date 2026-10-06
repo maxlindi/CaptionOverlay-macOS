@@ -37,7 +37,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="local:SettingRow">
-                    <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}" Padding="16,0" MinHeight="48">
+                    <Border x:Name="Line" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}" Padding="16,0" MinHeight="48">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" MinWidth="150" SharedSizeGroup="SettingTitle" />
@@ -64,6 +64,11 @@
                             <ContentPresenter Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Stretch" Margin="0,6" />
                         </Grid>
                     </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsFirst" Value="True">
+                            <Setter TargetName="Line" Property="BorderThickness" Value="0" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
