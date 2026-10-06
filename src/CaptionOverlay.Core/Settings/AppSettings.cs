@@ -1,4 +1,4 @@
-using System.Text.Json.Serialization;
+﻿using System.Text.Json.Serialization;
 using CaptionOverlay.Core.Transcription;
 
 namespace CaptionOverlay.Core.Settings;
@@ -85,23 +85,13 @@ public sealed class AppSettings
 
         var o = Overlay;
         var d = defaults.Overlay;
-        if (string.IsNullOrWhiteSpace(o.FontFamily))
-        {
-            o.FontFamily = d.FontFamily;
-        }
-        if (o.FontSize is < 8 or > 120)
-        {
-            o.FontSize = d.FontSize;
-        }
-        if (o.FontWeight is < 100 or > 950)
-        {
-            o.FontWeight = d.FontWeight;
-        }
-        o.TextColor = string.IsNullOrWhiteSpace(o.TextColor) ? d.TextColor : o.TextColor;
-        o.OutlineColor = string.IsNullOrWhiteSpace(o.OutlineColor) ? d.OutlineColor : o.OutlineColor;
-        o.BackgroundColor = string.IsNullOrWhiteSpace(o.BackgroundColor) ? d.BackgroundColor : o.BackgroundColor;
-        o.OutlineThickness = Math.Clamp(o.OutlineThickness, 0, 10);
-        o.BackgroundOpacity = Math.Clamp(o.BackgroundOpacity, 0, 1);
+        o.Sanitize(d);
+        o.FastReadingStyle ??= new OverlayTextStyle();
+        o.FastReadingStyle.Sanitize(d.FastReadingStyle);
+        o.PivotColor = string.IsNullOrWhiteSpace(o.PivotColor) ? d.PivotColor : o.PivotColor;
+        o.PivotScale = Math.Clamp(o.PivotScale <= 0 ? 1 : o.PivotScale, 0.5, 3);
+        o.PivotSpacing = Math.Clamp(o.PivotSpacing, -20, 60);
+        o.WordsPerMinute = Math.Clamp(o.WordsPerMinute <= 0 ? d.WordsPerMinute : o.WordsPerMinute, 60, 900);
         if (o.LinesShown is < 1 or > 8)
         {
             o.LinesShown = d.LinesShown;
@@ -213,7 +203,8 @@ public enum OverlayMode
     Combined,
 }
 
-public sealed class OverlaySettings
+/// <summary>Look of one overlay part (Caption lines or Fast Reading): font, colours, outline, background.</summary>
+public class OverlayTextStyle
 {
     public string FontFamily { get; set; } = "Segoe UI";
 
@@ -231,6 +222,49 @@ public sealed class OverlaySettings
 
     public double BackgroundOpacity { get; set; } = 0.7;
 
+    /// <summary>Repairs missing or out-of-range values with those of <paramref name="d"/>.</summary>
+    public void Sanitize(OverlayTextStyle d)
+    {
+        if (string.IsNullOrWhiteSpace(FontFamily))
+        {
+            FontFamily = d.FontFamily;
+        }
+        if (FontSize is < 8 or > 160)
+        {
+            FontSize = d.FontSize;
+        }
+        if (FontWeight is < 100 or > 950)
+        {
+            FontWeight = d.FontWeight;
+        }
+        TextColor = string.IsNullOrWhiteSpace(TextColor) ? d.TextColor : TextColor;
+        OutlineColor = string.IsNullOrWhiteSpace(OutlineColor) ? d.OutlineColor : OutlineColor;
+        BackgroundColor = string.IsNullOrWhiteSpace(BackgroundColor) ? d.BackgroundColor : BackgroundColor;
+        OutlineThickness = Math.Clamp(OutlineThickness, 0, 10);
+        BackgroundOpacity = Math.Clamp(BackgroundOpacity, 0, 1);
+    }
+
+    public void CopyFrom(OverlayTextStyle s)
+    {
+        FontFamily = s.FontFamily;
+        FontSize = s.FontSize;
+        FontWeight = s.FontWeight;
+        TextColor = s.TextColor;
+        OutlineColor = s.OutlineColor;
+        OutlineThickness = s.OutlineThickness;
+        BackgroundColor = s.BackgroundColor;
+        BackgroundOpacity = s.BackgroundOpacity;
+    }
+}
+
+/// <summary>
+/// The overlay. The inherited style is the one of the Caption lines; <see cref="FastReadingStyle"/> is the separate,
+/// independent one of Fast Reading (both have the same properties).
+/// </summary>
+public sealed class OverlaySettings : OverlayTextStyle
+{
+    /// <summary>Style of the Fast Reading word, independent of the caption style.</summary>
+    public OverlayTextStyle FastReadingStyle { get; set; } = new() { FontSize = 44, FontWeight = 600 };
     public int LinesShown { get; set; } = 2;
 
     /// <summary>Default overlay width as a fraction of the monitor work area (until the user resizes it).</summary>
@@ -257,7 +291,7 @@ public sealed class OverlaySettings
     /// <summary>Size of the pivot letter relative to the text (1 = same size).</summary>
     public double PivotScale { get; set; } = 1;
 
-    /// <summary>Extra space left and right of the pivot letter, in device-independent pixels.</summary>
+    /// <summary>Space left and right of the pivot letter in device-independent pixels; 0 = letters touch normally, negative = tighter.</summary>
     public double PivotSpacing { get; set; }
 
     /// <summary>Show sound tags the model writes ([Music], (Applause), ♪) instead of removing them; helps deaf viewers.</summary>

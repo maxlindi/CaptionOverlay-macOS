@@ -1,0 +1,69 @@
+using CaptionOverlay.Core.Settings;
+using CommunityToolkit.Mvvm.ComponentModel;
+
+namespace CaptionOverlay.App.Settings;
+
+/// <summary>
+/// The editable look of one overlay part (Caption or Fast Reading). Both parts use this same set of properties and the
+/// same editor in Settings; each one is stored separately in <see cref="OverlayTextStyle"/>.
+/// </summary>
+public sealed partial class OverlayStyleViewModel : ObservableObject
+{
+    [ObservableProperty] public partial string FontFamily { get; set; } = "";
+    [ObservableProperty] public partial double FontSize { get; set; }
+    [ObservableProperty] public partial double FontWeight { get; set; }
+    [ObservableProperty] public partial string TextColor { get; set; } = "";
+    [ObservableProperty] public partial string OutlineColor { get; set; } = "";
+    [ObservableProperty] public partial double OutlineThickness { get; set; }
+    [ObservableProperty] public partial string BackgroundColor { get; set; } = "";
+    [ObservableProperty] public partial double BackgroundOpacity { get; set; }
+
+    /// <summary>Font names for the font drop-down (shared list, set by the settings view model).</summary>
+    public IReadOnlyList<string> FontFamilies { get; init; } = [];
+
+    /// <summary>Raised when the user changed any value (not while loading), so the overlay updates live.</summary>
+    public event Action? Edited;
+
+    public bool IsLoading { get; private set; }
+
+    public void LoadFrom(OverlayTextStyle s)
+    {
+        IsLoading = true;
+        try
+        {
+            FontFamily = s.FontFamily;
+            FontSize = s.FontSize;
+            FontWeight = s.FontWeight;
+            TextColor = s.TextColor;
+            OutlineColor = s.OutlineColor;
+            OutlineThickness = s.OutlineThickness;
+            BackgroundColor = s.BackgroundColor;
+            BackgroundOpacity = s.BackgroundOpacity;
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    public void SaveTo(OverlayTextStyle s)
+    {
+        s.FontFamily = string.IsNullOrWhiteSpace(FontFamily) ? "Segoe UI" : FontFamily;
+        s.FontSize = Math.Clamp(FontSize, 8, 160);
+        s.FontWeight = (int)FontWeight;
+        s.TextColor = TextColor;
+        s.OutlineColor = OutlineColor;
+        s.OutlineThickness = OutlineThickness;
+        s.BackgroundColor = BackgroundColor;
+        s.BackgroundOpacity = BackgroundOpacity;
+    }
+
+    protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (!IsLoading)
+        {
+            Edited?.Invoke();
+        }
+    }
+}

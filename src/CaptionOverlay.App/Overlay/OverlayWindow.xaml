@@ -50,8 +50,7 @@
             </Border>
 
             <!-- Caption panel -->
-            <Border x:Name="Panel" CornerRadius="10" Padding="18,8" Background="{Binding BackgroundBrush}"
-                    BorderThickness="2">
+            <Border x:Name="Panel" CornerRadius="10" BorderThickness="2">
                 <Border.Style>
                     <Style TargetType="Border">
                         <Setter Property="BorderBrush" Value="Transparent" />
@@ -81,26 +80,30 @@
                     </Style>
                 </Border.Style>
                 <StackPanel>
-                    <!-- Word by word: one word at a fixed spot, its pivot letter (red) always in the middle. -->
-                    <Grid x:Name="WordHost" MinHeight="48" Margin="0,0,0,4"
-                          Visibility="{Binding WordMode, Converter={StaticResource BoolToVis}}">
+                    <!-- Fast Reading: one word at a fixed spot, its pivot letter always in the middle. Own style and background. -->
+                    <Border CornerRadius="10" Padding="18,8" Background="{Binding FrBackgroundBrush}"
+                            Visibility="{Binding ShowWordBox, Converter={StaticResource BoolToVis}}">
+                    <Grid x:Name="WordHost" MinHeight="{Binding WordRowMinHeight}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <local:OutlinedTextBlock Grid.Column="0" NoWrap="True" Text="{Binding WordBefore}" HorizontalAlignment="Right"
-                                                 FontFamily="{Binding FontFamily}" FontSize="{Binding FontSize}" FontWeight="{Binding FontWeight}"
-                                                 Fill="{Binding TextBrush}" Stroke="{Binding OutlineBrush}" StrokeThickness="{Binding OutlineThickness}" />
-                        <local:OutlinedTextBlock Grid.Column="1" NoWrap="True" Margin="{Binding PivotMargin}" Text="{Binding WordPivot}"
-                                                 FontFamily="{Binding FontFamily}" FontSize="{Binding PivotFontSize}" FontWeight="Bold"
-                                                 Fill="{Binding PivotBrush}" Stroke="{Binding OutlineBrush}" StrokeThickness="{Binding OutlineThickness}" />
-                        <local:OutlinedTextBlock Grid.Column="2" NoWrap="True" Text="{Binding WordAfter}" HorizontalAlignment="Left"
-                                                 FontFamily="{Binding FontFamily}" FontSize="{Binding FontSize}" FontWeight="{Binding FontWeight}"
-                                                 Fill="{Binding TextBrush}" Stroke="{Binding OutlineBrush}" StrokeThickness="{Binding OutlineThickness}" />
+                        <local:OutlinedTextBlock Grid.Column="0" NoWrap="True" Text="{Binding WordBefore}" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                                 FontFamily="{Binding FrFontFamily}" FontSize="{Binding FrFontSize}" FontWeight="{Binding FrFontWeight}"
+                                                 Fill="{Binding FrTextBrush}" Stroke="{Binding FrOutlineBrush}" StrokeThickness="{Binding FrOutlineThickness}" />
+                        <local:OutlinedTextBlock Grid.Column="1" NoWrap="True" Margin="{Binding PivotMargin}" Text="{Binding WordPivot}" VerticalAlignment="Bottom"
+                                                 FontFamily="{Binding FrFontFamily}" FontSize="{Binding PivotFontSize}" FontWeight="Bold"
+                                                 Fill="{Binding PivotBrush}" Stroke="{Binding FrOutlineBrush}" StrokeThickness="{Binding FrOutlineThickness}" />
+                        <local:OutlinedTextBlock Grid.Column="2" NoWrap="True" Text="{Binding WordAfter}" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                                                 FontFamily="{Binding FrFontFamily}" FontSize="{Binding FrFontSize}" FontWeight="{Binding FrFontWeight}"
+                                                 Fill="{Binding FrTextBrush}" Stroke="{Binding FrOutlineBrush}" StrokeThickness="{Binding FrOutlineThickness}" />
                     </Grid>
-                    <!-- Committed lines and the in-progress (tentative) line, which becomes committed in place.
-                         RevealDecorator animates lines in and out so the text scrolls instead of jumping. -->
+                    </Border>
+                    <!-- Caption lines: committed lines and the in-progress (tentative) line, which becomes committed in place.
+                         RevealDecorator animates lines in and out so the text scrolls instead of jumping. Own style and background. -->
+                    <Border CornerRadius="10" Padding="18,8" Margin="0,4,0,0" Background="{Binding BackgroundBrush}"
+                            Visibility="{Binding ShowCaptionBox, Converter={StaticResource BoolToVis}}">
                     <ItemsControl x:Name="LinesHost" ItemsSource="{Binding Lines}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="{x:Type local:CaptionLineViewModel}">
@@ -141,9 +144,10 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                    </Border>
 
                     <!-- Edit-mode placeholder -->
-                    <StackPanel Visibility="{Binding ShowPlaceholder, Converter={StaticResource BoolToVis}}">
+                    <StackPanel Margin="18,8" Visibility="{Binding ShowPlaceholder, Converter={StaticResource BoolToVis}}">
                         <local:OutlinedTextBlock Text="{l:Loc Overlay_Placeholder}"
                                                  FontFamily="{Binding FontFamily}" FontSize="{Binding FontSize}" FontWeight="{Binding FontWeight}"
                                                  Fill="{Binding TextBrush}" Stroke="{Binding OutlineBrush}" StrokeThickness="{Binding OutlineThickness}" />

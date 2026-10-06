@@ -217,7 +217,7 @@ public partial class OverlayWindow : Window
         }
         else if (height > rect.Height)
         {
-            target = height + (int)Math.Ceiling(_vm.FontSize * _vm.FontFamily.LineSpacing * dpi.DpiScaleY);
+            target = height + (int)Math.Ceiling(_vm.SpareFontSize * _vm.FontFamily.LineSpacing * dpi.DpiScaleY);
         }
         else if (height < rect.Height && !_vm.ShowPanel)
         {

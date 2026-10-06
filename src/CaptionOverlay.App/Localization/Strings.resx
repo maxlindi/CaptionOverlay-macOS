@@ -232,7 +232,7 @@ Details are in the log folder.</value></data>
   <data name="Overlay_Font" xml:space="preserve"><value>Font</value></data>
   <data name="Overlay_Size" xml:space="preserve"><value>Size: {0:F0}</value></data>
   <data name="Overlay_Weight" xml:space="preserve"><value>Weight: {0:F0}</value></data>
-  <data name="Overlay_TextColor" xml:space="preserve"><value>Text color (#AARRGGBB)</value></data>
+  <data name="Overlay_TextColor" xml:space="preserve"><value>Text color</value></data>
   <data name="Overlay_OutlineColor" xml:space="preserve"><value>Outline color</value></data>
   <data name="Overlay_OutlineThickness" xml:space="preserve"><value>Outline thickness: {0:F1}</value></data>
   <data name="Overlay_Background" xml:space="preserve"><value>Background</value></data>
@@ -251,7 +251,7 @@ Details are in the log folder.</value></data>
   <data name="Overlay_PivotSection" xml:space="preserve"><value>Fast Reading</value></data>
   <data name="Overlay_PivotColor" xml:space="preserve"><value>Colour</value></data>
   <data name="Overlay_PivotSize" xml:space="preserve"><value>Size: {0:P0} of the text</value></data>
-  <data name="Overlay_PivotSpacing" xml:space="preserve"><value>Space left and right: {0:F0} px</value></data>
+  <data name="Overlay_PivotSpacing" xml:space="preserve"><value>Space around the letter: {0:F0} px (0 = touching, negative = tighter)</value></data>
   <data name="Overlay_AnimateLines" xml:space="preserve"><value>Animate line changes (new lines slide in, old ones scroll out)</value></data>
   <data name="Overlay_ShowSoundTags" xml:space="preserve"><value>Show sounds such as [Music], (Applause) or ♪</value></data>
   <data name="Overlay_ShowSoundTagsHint" xml:space="preserve"><value>Helpful for deaf and hard-of-hearing viewers. Whether sounds are written at all depends on the model and the server.</value></data>
@@ -322,4 +322,23 @@ Details are in the log folder.</value></data>
   <data name="General_SplitAfterMinutes" xml:space="preserve"><value>Break of at least {0:F0} min</value></data>
   <data name="General_SplitHint" xml:space="preserve"><value>“Split transcript now” in the tray menu starts a new file at any time. Restarting the app also starts a new file.</value></data>
   <data name="Audio_MaxUtteranceTip" xml:space="preserve"><value>How long one caption may get before it is cut, even in the middle of a sentence. The overlay shows long captions as short rows either way.&#10;&#10;Longer: Whisper hears whole sentences, which is more accurate (especially for the small models). With continuous speech a line becomes final later.&#10;&#10;Shorter: lines become final sooner, but more sentences are cut in the middle, and every cut is one more full transcription pass (more GPU load; videos may stutter).&#10;&#10;Measured on German speech, errors at 12 / 8 / 5 s: large turbo 8.6 / 6.2 / 7.8 %, small 13 / 25 / 24 %. At 5 s the GPU does about twice the work. Recommended: 8 s.</value></data>
+  <data name="Overlay_SectionCaption" xml:space="preserve"><value>Caption</value></data>
+  <data name="Overlay_PivotHeader" xml:space="preserve"><value>Highlighted letter</value></data>
+  <data name="Color_Advanced" xml:space="preserve"><value>More colours…</value></data>
+  <data name="Color_Hex" xml:space="preserve"><value>Hex</value></data>
+  <data name="Color_Custom" xml:space="preserve"><value>Custom colour</value></data>
+  <data name="Color_White" xml:space="preserve"><value>White</value></data>
+  <data name="Color_LightGray" xml:space="preserve"><value>Light gray</value></data>
+  <data name="Color_Gray" xml:space="preserve"><value>Gray</value></data>
+  <data name="Color_DarkGray" xml:space="preserve"><value>Dark gray</value></data>
+  <data name="Color_Black" xml:space="preserve"><value>Black</value></data>
+  <data name="Color_Yellow" xml:space="preserve"><value>Yellow</value></data>
+  <data name="Color_Orange" xml:space="preserve"><value>Orange</value></data>
+  <data name="Color_Coral" xml:space="preserve"><value>Coral red</value></data>
+  <data name="Color_Red" xml:space="preserve"><value>Red</value></data>
+  <data name="Color_Pink" xml:space="preserve"><value>Pink</value></data>
+  <data name="Color_Purple" xml:space="preserve"><value>Purple</value></data>
+  <data name="Color_Blue" xml:space="preserve"><value>Blue</value></data>
+  <data name="Color_Cyan" xml:space="preserve"><value>Cyan</value></data>
+  <data name="Color_Green" xml:space="preserve"><value>Green</value></data>
 </root>

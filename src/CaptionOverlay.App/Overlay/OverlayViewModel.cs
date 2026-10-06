@@ -98,17 +98,58 @@ public sealed partial class OverlayViewModel : ObservableObject
     [ObservableProperty]
     public partial int LinesShown { get; set; }
 
+    // ───── Fast Reading style (independent of the caption style above) ─────
+
+    public FontFamily FrFontFamily { get; private set; } = new("Segoe UI");
+
+    public double FrFontSize { get; private set; } = 44;
+
+    public FontWeight FrFontWeight { get; private set; } = FontWeights.SemiBold;
+
+    public Brush FrTextBrush { get; private set; } = Brushes.White;
+
+    public Brush FrOutlineBrush { get; private set; } = Brushes.Black;
+
+    public double FrOutlineThickness { get; private set; } = 2;
+
+    public Brush FrBackgroundBrush { get; private set; } = Brushes.Transparent;
+
     public Brush PivotBrush { get; private set; } = Brushes.OrangeRed;
 
+    /// <summary>
+    /// Space around the pivot letter. Every outlined block pads its text by the outline thickness on both sides, which
+    /// would leave a gap between the parts of a word: the margin takes that back, so 0 means the letters touch normally.
+    /// The bottom margin lines the baseline of a larger or smaller pivot letter up with the rest (descent about 25 %).
+    /// </summary>
     public Thickness PivotMargin { get; private set; }
 
-    public double PivotFontSize => FontSize * Math.Clamp(_settings.PivotScale <= 0 ? 1 : _settings.PivotScale, 0.5, 3);
+    public double PivotFontSize => FrFontSize * Math.Clamp(_settings.PivotScale <= 0 ? 1 : _settings.PivotScale, 0.5, 3);
+
+    public double WordRowMinHeight => Math.Max(FrFontSize, PivotFontSize) * 1.4 + 2 * FrOutlineThickness;
+
+    /// <summary>Font size that decides how much room the overlay window keeps above its content.</summary>
+    public double SpareFontSize => ShowLines ? FontSize : FrFontSize;
 
     public bool HasContent => WordPivot.Length > 0 || Lines.Any(l => !l.IsLeaving);
 
     public bool ShowPanel => IsEditMode || (HasContent && !IsFaded);
 
     public bool ShowPlaceholder => IsEditMode && !HasContent;
+
+    /// <summary>Boxes show only while they have something: no empty background strip below or above a part.</summary>
+    public bool ShowWordBox => WordMode && (WordPivot.Length > 0 || IsEditMode);
+
+    public bool ShowCaptionBox => ShowLines && (IsEditMode || Lines.Any(l => !l.IsLeaving));
+
+    protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.PropertyName is nameof(HasContent) or nameof(ShowLines) or nameof(WordMode) or nameof(IsEditMode) or nameof(WordPivot))
+        {
+            base.OnPropertyChanged(new System.ComponentModel.PropertyChangedEventArgs(nameof(ShowWordBox)));
+            base.OnPropertyChanged(new System.ComponentModel.PropertyChangedEventArgs(nameof(ShowCaptionBox)));
+        }
+    }
 
     public void ApplyStyle(OverlaySettings s)
     {
@@ -124,9 +165,28 @@ public sealed partial class OverlayViewModel : ObservableObject
         RevealDecorator.Enabled = s.AnimateLines;
         SetWordMode(s.Mode != OverlayMode.Caption);
         SetShowLines(s.Mode != OverlayMode.FastReading);
+
+        var fr = s.FastReadingStyle;
+        FrFontFamily = new FontFamily(fr.FontFamily);
+        FrFontSize = fr.FontSize;
+        FrFontWeight = FontWeight.FromOpenTypeWeight(Math.Clamp(fr.FontWeight, 100, 950));
+        FrTextBrush = ParseBrush(fr.TextColor, Colors.White);
+        FrOutlineBrush = ParseBrush(fr.OutlineColor, Colors.Black);
+        FrOutlineThickness = fr.OutlineThickness;
+        FrBackgroundBrush = BackgroundBrushOf(fr.BackgroundColor, fr.BackgroundOpacity);
         PivotBrush = ParseBrush(s.PivotColor, Color.FromRgb(0xFF, 0x5A, 0x4D));
-        PivotMargin = new Thickness(Math.Clamp(s.PivotSpacing, 0, 60), 0, Math.Clamp(s.PivotSpacing, 0, 60), 0);
-        OnPropertyChanged(nameof(PivotFontSize));
+        double gap = Math.Clamp(s.PivotSpacing, -20, 60) - 2 * FrOutlineThickness;
+        PivotMargin = new Thickness(gap, 0, gap, 0.25 * (FrFontSize - PivotFontSize));
+        foreach (string name in new[]
+        {
+            nameof(FrFontFamily), nameof(FrFontSize), nameof(FrFontWeight), nameof(FrTextBrush), nameof(FrOutlineBrush),
+            nameof(FrOutlineThickness), nameof(FrBackgroundBrush), nameof(PivotBrush), nameof(PivotMargin), nameof(PivotFontSize),
+            nameof(WordRowMinHeight), nameof(SpareFontSize),
+        })
+        {
+            OnPropertyChanged(name);
+        }
+
         UpdateBackground();
         Refresh(); // the font may have changed: split again
     }
@@ -464,15 +524,17 @@ public sealed partial class OverlayViewModel : ObservableObject
 
     partial void OnBackgroundOpacityChanged(double value) => UpdateBackground();
 
-    partial void OnFontSizeChanged(double value) => OnPropertyChanged(nameof(PivotFontSize));
+    partial void OnFontSizeChanged(double value) => OnPropertyChanged(nameof(SpareFontSize));
+
+    partial void OnShowLinesChanged(bool value) => OnPropertyChanged(nameof(SpareFontSize));
 
     partial void OnLinesShownChanged(int value) => Refresh();
 
     [RelayCommand]
-    private void IncreaseFont() => EditStyle(() => _settings.FontSize = FontSize = Math.Min(96, FontSize + 2));
+    private void IncreaseFont() => EditFontSize(+2);
 
     [RelayCommand]
-    private void DecreaseFont() => EditStyle(() => _settings.FontSize = FontSize = Math.Max(10, FontSize - 2));
+    private void DecreaseFont() => EditFontSize(-2);
 
     [RelayCommand]
     private void MoreLines() => EditStyle(() => _settings.LinesShown = LinesShown = Math.Min(8, LinesShown + 1));
@@ -490,6 +552,29 @@ public sealed partial class OverlayViewModel : ObservableObject
     {
         change();
         StyleEdited?.Invoke();
+    }
+
+    /// <summary>The toolbar's font buttons change the style of what is shown: Fast Reading alone, otherwise the captions.</summary>
+    private void EditFontSize(double delta) => EditStyle(() =>
+    {
+        if (!ShowLines)
+        {
+            _settings.FastReadingStyle.FontSize = Math.Clamp(_settings.FastReadingStyle.FontSize + delta, 10, 160);
+            ApplyStyle(_settings);
+        }
+        else
+        {
+            _settings.FontSize = FontSize = Math.Clamp(FontSize + delta, 10, 160);
+        }
+    });
+
+    private static Brush BackgroundBrushOf(string color, double opacity)
+    {
+        var c = ParseBrush(color, Colors.Black).Color;
+        c.A = (byte)Math.Round(Math.Clamp(opacity, 0, 1) * 255);
+        var brush = new SolidColorBrush(c);
+        brush.Freeze();
+        return brush;
     }
 
     private void UpdateBackground()

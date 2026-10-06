@@ -1,0 +1,49 @@
+<UserControl x:Class="CaptionOverlay.App.Settings.ColorPicker"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:CaptionOverlay.App.Localization">
+    <StackPanel>
+        <!-- Presets: pick a ready-made colour; "Custom" shows when the current colour is none of them. -->
+        <ComboBox x:Name="PresetBox" SelectionChanged="PresetBox_OnSelectionChanged" />
+        <Expander x:Name="Advanced" Header="{l:Loc Color_Advanced}" Margin="0,4,0,0">
+            <StackPanel Margin="0,6,0,0">
+                <!-- Colour swatches -->
+                <ItemsControl x:Name="Palette">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="10" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Background="{Binding Brush}" Tag="{Binding Hex}" Height="22" Margin="1" Focusable="False"
+                                    BorderBrush="#66808080" BorderThickness="1" Click="Swatch_OnClick" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <!-- Fine adjustment -->
+                <Grid Margin="0,6,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition />
+                        <RowDefinition />
+                        <RowDefinition />
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="R" Margin="0,0,8,0" VerticalAlignment="Center" />
+                    <Slider x:Name="RedSlider" Grid.Column="1" Minimum="0" Maximum="255" ValueChanged="Slider_OnValueChanged" />
+                    <TextBlock Grid.Row="1" Text="G" Margin="0,0,8,0" VerticalAlignment="Center" />
+                    <Slider x:Name="GreenSlider" Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="255" ValueChanged="Slider_OnValueChanged" />
+                    <TextBlock Grid.Row="2" Text="B" Margin="0,0,8,0" VerticalAlignment="Center" />
+                    <Slider x:Name="BlueSlider" Grid.Row="2" Grid.Column="1" Minimum="0" Maximum="255" ValueChanged="Slider_OnValueChanged" />
+                </Grid>
+                <DockPanel Margin="0,4,0,0">
+                    <TextBlock Text="{l:Loc Color_Hex}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBox x:Name="HexBox" LostFocus="HexBox_OnLostFocus" KeyDown="HexBox_OnKeyDown" />
+                </DockPanel>
+            </StackPanel>
+        </Expander>
+    </StackPanel>
+</UserControl>

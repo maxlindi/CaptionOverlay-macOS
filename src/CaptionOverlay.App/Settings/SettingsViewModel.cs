@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
 using System.Windows.Media;
@@ -76,6 +76,10 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         Loc.CultureChanged += OnCultureChanged;
 
         FontFamilies = [.. Fonts.SystemFontFamilies.Select(f => f.Source).Order(StringComparer.CurrentCultureIgnoreCase)];
+        CaptionStyle = new OverlayStyleViewModel { FontFamilies = FontFamilies };
+        FastStyle = new OverlayStyleViewModel { FontFamilies = FontFamilies };
+        CaptionStyle.Edited += () => OnPropertyChanged("OverlayCaptionStyle");
+        FastStyle.Edited += () => OnPropertyChanged("OverlayFastStyle");
         ApiProviders = [.. ApiProviderPreset.All.Select(p => p == ApiProviderPreset.Custom ? Choice.Localized(p.Id, "Api_CustomProvider") : new Choice(p.Id, p.Name))];
         RefreshDevices();
         RefreshModelChoices();
@@ -227,14 +231,10 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     public partial string? ApiTestResult { get; set; }
 
     // ───── Overlay ─────
-    [ObservableProperty] public partial string OverlayFontFamily { get; set; } = "";
-    [ObservableProperty] public partial double OverlayFontSize { get; set; }
-    [ObservableProperty] public partial double OverlayFontWeight { get; set; }
-    [ObservableProperty] public partial string OverlayTextColor { get; set; } = "";
-    [ObservableProperty] public partial string OverlayOutlineColor { get; set; } = "";
-    [ObservableProperty] public partial double OverlayOutlineThickness { get; set; }
-    [ObservableProperty] public partial string OverlayBackgroundColor { get; set; } = "";
-    [ObservableProperty] public partial double OverlayBackgroundOpacity { get; set; }
+    /// <summary>Caption and Fast Reading each have their own, independent style with the same properties.</summary>
+    public OverlayStyleViewModel CaptionStyle { get; }
+
+    public OverlayStyleViewModel FastStyle { get; }
     [ObservableProperty] public partial double OverlayLinesShown { get; set; }
     [ObservableProperty] public partial double OverlayFadeTimeoutSec { get; set; }
     [ObservableProperty] public partial bool OverlayAnimateLines { get; set; }
@@ -335,14 +335,8 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         ApiEnablePartials = api.EnablePartials;
 
         var o = _s.Overlay;
-        OverlayFontFamily = o.FontFamily;
-        OverlayFontSize = o.FontSize;
-        OverlayFontWeight = o.FontWeight;
-        OverlayTextColor = o.TextColor;
-        OverlayOutlineColor = o.OutlineColor;
-        OverlayOutlineThickness = o.OutlineThickness;
-        OverlayBackgroundColor = o.BackgroundColor;
-        OverlayBackgroundOpacity = o.BackgroundOpacity;
+        CaptionStyle.LoadFrom(o);
+        FastStyle.LoadFrom(o.FastReadingStyle);
         OverlayLinesShown = o.LinesShown;
         OverlayFadeTimeoutSec = o.FadeTimeoutSec;
         OverlayAnimateLines = o.AnimateLines;
@@ -449,14 +443,8 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         api.RememberActive();
 
         var o = _s.Overlay;
-        o.FontFamily = string.IsNullOrWhiteSpace(OverlayFontFamily) ? "Segoe UI" : OverlayFontFamily;
-        o.FontSize = Math.Clamp(OverlayFontSize, 8, 120);
-        o.FontWeight = (int)OverlayFontWeight;
-        o.TextColor = OverlayTextColor;
-        o.OutlineColor = OverlayOutlineColor;
-        o.OutlineThickness = OverlayOutlineThickness;
-        o.BackgroundColor = OverlayBackgroundColor;
-        o.BackgroundOpacity = OverlayBackgroundOpacity;
+        CaptionStyle.SaveTo(o);
+        FastStyle.SaveTo(o.FastReadingStyle);
         o.LinesShown = (int)OverlayLinesShown;
         o.FadeTimeoutSec = OverlayFadeTimeoutSec;
         o.AnimateLines = OverlayAnimateLines;
@@ -665,14 +653,8 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     private void ResetOverlayStyle()
     {
         var d = new OverlaySettings();
-        OverlayFontFamily = d.FontFamily;
-        OverlayFontSize = d.FontSize;
-        OverlayFontWeight = d.FontWeight;
-        OverlayTextColor = d.TextColor;
-        OverlayOutlineColor = d.OutlineColor;
-        OverlayOutlineThickness = d.OutlineThickness;
-        OverlayBackgroundColor = d.BackgroundColor;
-        OverlayBackgroundOpacity = d.BackgroundOpacity;
+        CaptionStyle.LoadFrom(d);
+        FastStyle.LoadFrom(d.FastReadingStyle);
         OverlayLinesShown = d.LinesShown;
         OverlayFadeTimeoutSec = d.FadeTimeoutSec;
         OverlayAnimateLines = d.AnimateLines;
