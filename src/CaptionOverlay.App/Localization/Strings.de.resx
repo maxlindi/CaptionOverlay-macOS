@@ -352,7 +352,7 @@ Details stehen im Protokollordner.</value></data>
   <data name="Overlay_DescCaption" xml:space="preserve"><value>Wörter werden Zeile für Zeile zum Satz ergänzt. Diese Einstellungen gelten nur für diesen Modus.</value></data>
   <data name="Overlay_DescFast" xml:space="preserve"><value>Ein Wort an fester Stelle, der markierte Buchstabe immer in der Mitte. Diese Einstellungen gelten nur für diesen Modus.</value></data>
   <data name="Overlay_DescCombined" xml:space="preserve"><value>Oben Fast Reading, darunter der laufende Satz zum Nachlesen. Beide Teile behalten ihr eigenes Aussehen.</value></data>
-  <data name="Overlay_PreviewText" xml:space="preserve"><value>Guten Abend und herzlich willkommen zur Sendung.|Heute sprechen wir über das Wetter in den Bergen.|Am Wochenende wird es sonnig und mild.|Vielen Dank fürs Zuschauen und bis bald.</value></data>
+  <data name="Overlay_PreviewText" xml:space="preserve"><value>Guten Abend und herzlich willkommen zur Sendung.|Heute sprechen wir über das Wetter, vor allem in den Bergen.|Am Wochenende wird es sonnig und mild.|Vielen Dank fürs Zuschauen und bis bald.</value></data>
   <data name="Color_Change" xml:space="preserve"><value>Farbe ändern</value></data>
   <data name="Ov_GroupFont" xml:space="preserve"><value>Schrift</value></data>
   <data name="Ov_Font" xml:space="preserve"><value>Schriftart</value></data>
@@ -402,4 +402,8 @@ Details stehen im Protokollordner.</value></data>
   <data name="Ov_LessSettings" xml:space="preserve"><value>Weniger Einstellungen</value></data>
   <data name="Ov_TextColor" xml:space="preserve"><value>Textfarbe</value></data>
   <data name="Ov_BackgroundColor" xml:space="preserve"><value>Hintergrundfarbe</value></data>
+  <data name="Ov_Emphasis" xml:space="preserve"><value>Lautstärke zeigen</value></data>
+  <data name="Ov_EmphasisSub" xml:space="preserve"><value>Laute Wörter erscheinen größer, gelb und mit Schwung, leise kleiner und blasser.</value></data>
+  <data name="Ov_Pauses" xml:space="preserve"><value>Pausen zeigen</value></data>
+  <data name="Ov_PausesSub" xml:space="preserve"><value>Eine Sprechpause erscheint als Punkte (• • •).</value></data>
 </root>

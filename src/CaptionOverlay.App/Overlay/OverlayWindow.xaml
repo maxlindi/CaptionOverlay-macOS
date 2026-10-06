@@ -90,13 +90,17 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <local:OutlinedTextBlock Grid.Column="0" NoWrap="True" Text="{Binding WordBefore}" HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                                                 FontFamily="{Binding FrFontFamily}" FontSize="{Binding FrFontSize}" FontWeight="{Binding FrFontWeight}"
-                                                 Fill="{Binding FrTextBrush}" Stroke="{Binding FrOutlineBrush}" StrokeThickness="{Binding FrOutlineThickness}" />
+                                                 FontFamily="{Binding FrFontFamily}" FontSize="{Binding FrFontSize}" FontWeight="{Binding WordFontWeight}"
+                                                 Fill="{Binding WordTextBrush}" Stroke="{Binding FrOutlineBrush}" StrokeThickness="{Binding FrOutlineThickness}" />
                         <local:OutlinedTextBlock Grid.Column="1" NoWrap="True" Margin="{Binding PivotMargin}" Text="{Binding WordPivot}" VerticalAlignment="Bottom"
                                                  FontFamily="{Binding FrFontFamily}" FontSize="{Binding PivotFontSize}" FontWeight="Bold"
                                                  Fill="{Binding PivotBrush}" Stroke="{Binding FrOutlineBrush}" StrokeThickness="{Binding FrOutlineThickness}" />
                         <local:OutlinedTextBlock Grid.Column="2" NoWrap="True" Text="{Binding WordAfter}" HorizontalAlignment="Left" VerticalAlignment="Bottom"
-                                                 FontFamily="{Binding FrFontFamily}" FontSize="{Binding FrFontSize}" FontWeight="{Binding FrFontWeight}"
+                                                 FontFamily="{Binding FrFontFamily}" FontSize="{Binding FrFontSize}" FontWeight="{Binding WordFontWeight}"
+                                                 Fill="{Binding WordTextBrush}" Stroke="{Binding FrOutlineBrush}" StrokeThickness="{Binding FrOutlineThickness}" />
+                    <!-- Speech pause: dots in the middle where the word would be -->
+                        <local:OutlinedTextBlock Grid.ColumnSpan="3" NoWrap="True" Text="{Binding PauseText}" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.8"
+                                                 FontFamily="{Binding FrFontFamily}" FontSize="{Binding FrFontSize}" FontWeight="Bold"
                                                  Fill="{Binding FrTextBrush}" Stroke="{Binding FrOutlineBrush}" StrokeThickness="{Binding FrOutlineThickness}" />
                     </Grid>
                     </Border>

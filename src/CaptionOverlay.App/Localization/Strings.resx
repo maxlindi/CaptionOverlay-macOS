@@ -347,7 +347,7 @@ Details are in the log folder.</value></data>
   <data name="Overlay_DescCaption" xml:space="preserve"><value>Words are added line by line until a sentence stands. These settings only apply to this mode.</value></data>
   <data name="Overlay_DescFast" xml:space="preserve"><value>One word at a fixed spot, with the highlighted letter always in the middle. These settings only apply to this mode.</value></data>
   <data name="Overlay_DescCombined" xml:space="preserve"><value>Fast Reading on top, the running sentence below to read back. Both parts keep their own look.</value></data>
-  <data name="Overlay_PreviewText" xml:space="preserve"><value>Good evening and welcome to the show.|Today we are talking about the weather in the mountains.|The weekend will be sunny and mild.|Thank you for watching and see you soon.</value></data>
+  <data name="Overlay_PreviewText" xml:space="preserve"><value>Good evening and welcome to the show.|Today we are talking about the weather, especially in the mountains.|The weekend will be sunny and mild.|Thank you for watching and see you soon.</value></data>
   <data name="Color_Change" xml:space="preserve"><value>Change color</value></data>
   <data name="Ov_GroupFont" xml:space="preserve"><value>Font</value></data>
   <data name="Ov_Font" xml:space="preserve"><value>Typeface</value></data>
@@ -397,4 +397,8 @@ Details are in the log folder.</value></data>
   <data name="Ov_LessSettings" xml:space="preserve"><value>Fewer settings</value></data>
   <data name="Ov_TextColor" xml:space="preserve"><value>Text color</value></data>
   <data name="Ov_BackgroundColor" xml:space="preserve"><value>Background color</value></data>
+  <data name="Ov_Emphasis" xml:space="preserve"><value>Show loudness</value></data>
+  <data name="Ov_EmphasisSub" xml:space="preserve"><value>Loud words appear larger, yellow and with a pop, quiet ones smaller and dimmer.</value></data>
+  <data name="Ov_Pauses" xml:space="preserve"><value>Show pauses</value></data>
+  <data name="Ov_PausesSub" xml:space="preserve"><value>A pause in speaking appears as dots (• • •).</value></data>
 </root>

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Threading.Channels;
 using CaptionOverlay.Core.Audio;
 using CaptionOverlay.Core.Captions;
+using CaptionOverlay.Core.Prosody;
 using CaptionOverlay.Core.Segmentation;
 using CaptionOverlay.Core.Transcription;
 using CaptionOverlay.Core.Vad;
@@ -19,6 +20,7 @@ public sealed class CaptionPipeline : IAsyncDisposable
     private readonly ILoggerFactory _loggerFactory;
     private readonly ILogger _logger;
     private readonly HallucinationFilter _filter;
+    private readonly ProsodyTracker _prosody = new();
     private readonly SemaphoreSlim _lifecycle = new(1, 1);
     private readonly Stopwatch _session = new();
     private readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, TimeSpan> _finalQueuedAt = new();
@@ -472,7 +474,8 @@ public sealed class CaptionPipeline : IAsyncDisposable
         {
             _logger.LogDebug("Dropped final {Id}: {Reason}", final.UtteranceId.ToString()[..8], verdict.Reason);
         }
-        var line = Captions.CommitFinal(final.UtteranceId, verdict.Keep ? verdict.Text : null, final.StartOffset, final.End);
+        var cues = verdict.Keep && verdict.Text is { } kept ? _prosody.Analyze(final.Samples, kept, learn: true) : null;
+        var line = Captions.CommitFinal(final.UtteranceId, verdict.Keep ? verdict.Text : null, final.StartOffset, final.End, cues);
         if (line is not null)
         {
             LineCommitted?.Invoke(line);
@@ -486,7 +489,8 @@ public sealed class CaptionPipeline : IAsyncDisposable
 
     private void OnPartialCompleted(PartialSnapshot partial, TranscriptionResult result)
     {
-        Captions.ApplyPartial(partial.UtteranceId, partial.Sequence, _filter.CleanPartial(result.Text, ShowSoundTags));
+        string text = _filter.CleanPartial(result.Text, ShowSoundTags);
+        Captions.ApplyPartial(partial.UtteranceId, partial.Sequence, text, _prosody.Analyze(partial.Samples, text, learn: false));
     }
 
     private void OnJobFailed(SegmenterEvent job, TranscriptionException error, bool willRetry)

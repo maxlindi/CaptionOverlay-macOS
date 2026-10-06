@@ -15,3 +15,8 @@ Neu bauen:
 Original (unverändert, portabel): `app\CaptionOverlay.exe`. Nur eine Instanz gleichzeitig.
 .NET 10 SDK liegt lokal in `dotnet/` (nichts global installiert).
 Hotkeys: Ctrl+Alt+C verschieben/Größe, Ctrl+Alt+P Pause, Ctrl+Alt+X leeren.
+
+## Dynamische Untertitel (Fast Reading)
+Für Gehörlose: Pausen und Lautstärke werden sichtbar. Laute Wörter erscheinen größer, gelb und fett mit Pop-Animation (sehr laute wackeln), leise kleiner und blasser; Sprechpausen innerhalb eines Satzes erscheinen als Punkte (• • •).
+Messung aus dem Audio, nicht aus dem Erkenner: `Core/Prosody/ProsodyAnalyzer.cs` (Pausen/Lautstärke je Wort, Wörter nach Länge auf die Sprechzeit verteilt), `ProsodyTracker.cs` (Betonung relativ zur Sprecher-Grundlautstärke). Anzeige: `App/Overlay/WordEffects.cs`. Schalter: Settings > Overlay > Fast Reading (Lautstärke zeigen, Pausen zeigen). Nur Fast Reading, nicht die Caption-Zeilen.
+

@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Threading;
 using CaptionOverlay.Core.Captions;
+using CaptionOverlay.Core.Prosody;
 using CaptionOverlay.Core.Settings;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -126,21 +127,24 @@ public sealed partial class OverlayViewModel : ObservableObject
     /// <summary>Font size that decides how much room the overlay window keeps above its content.</summary>
     public double SpareFontSize => ShowLines ? FontSize : FrFontSize;
 
-    public bool HasContent => WordPivot.Length > 0 || Lines.Any(l => !l.IsLeaving);
+    /// <summary>A word, or the dots of a speech pause, is on screen.</summary>
+    private bool HasWord => WordPivot.Length > 0 || PauseText.Length > 0;
+
+    public bool HasContent => HasWord || Lines.Any(l => !l.IsLeaving);
 
     public bool ShowPanel => IsEditMode || (HasContent && !IsFaded);
 
     public bool ShowPlaceholder => IsEditMode && !HasContent;
 
     /// <summary>Boxes show only while they have something: no empty background strip below or above a part.</summary>
-    public bool ShowWordBox => WordMode && (WordPivot.Length > 0 || IsEditMode);
+    public bool ShowWordBox => WordMode && (HasWord || IsEditMode);
 
     public bool ShowCaptionBox => ShowLines && (IsEditMode || Lines.Any(l => !l.IsLeaving));
 
     protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
     {
         base.OnPropertyChanged(e);
-        if (e.PropertyName is nameof(HasContent) or nameof(ShowLines) or nameof(WordMode) or nameof(IsEditMode) or nameof(WordPivot))
+        if (e.PropertyName is nameof(HasContent) or nameof(ShowLines) or nameof(WordMode) or nameof(IsEditMode) or nameof(WordPivot) or nameof(PauseText))
         {
             base.OnPropertyChanged(new System.ComponentModel.PropertyChangedEventArgs(nameof(ShowWordBox)));
             base.OnPropertyChanged(new System.ComponentModel.PropertyChangedEventArgs(nameof(ShowCaptionBox)));
@@ -181,6 +185,7 @@ public sealed partial class OverlayViewModel : ObservableObject
         {
             OnPropertyChanged(name);
         }
+        UpdateWordLook();
 
         UpdateBackground();
         Refresh(); // the font may have changed: split again
@@ -234,7 +239,10 @@ public sealed partial class OverlayViewModel : ObservableObject
 
     // ───── Word by word (RSVP) ─────
 
-    private readonly Queue<string> _wordQueue = new();
+    private readonly record struct QueuedWord(string Text, WordCue? Cue);
+
+    private readonly Queue<QueuedWord> _wordQueue = new();
+    private bool _beatShown;
     private readonly Dictionary<Guid, int> _wordsEmitted = [];
     private DispatcherTimer? _wordTimer;
     private bool _seedWords;
@@ -252,6 +260,23 @@ public sealed partial class OverlayViewModel : ObservableObject
 
     [ObservableProperty]
     public partial string WordAfter { get; set; } = "";
+
+    /// <summary>Dots shown for a speech pause, instead of a word ("• • •"); empty while a word is shown.</summary>
+    [ObservableProperty]
+    public partial string PauseText { get; set; } = "";
+
+    /// <summary>How the current word was spoken (-1 quiet … +1 loud), for the pop animation of the window.</summary>
+    public double WordEmphasis { get; private set; }
+
+    /// <summary>A new word was put on screen (after its text and look are set); the window plays the pop animation.</summary>
+    public event Action? WordShown;
+
+    /// <summary>Colour and weight of the current word: loud words are bright and bold, quiet ones dim.</summary>
+    [ObservableProperty]
+    public partial Brush WordTextBrush { get; set; } = Brushes.White;
+
+    [ObservableProperty]
+    public partial FontWeight WordFontWeight { get; set; } = FontWeights.SemiBold;
 
     /// <summary>Caption lines are shown (Caption and Combined mode).</summary>
     [ObservableProperty]
@@ -311,11 +336,11 @@ public sealed partial class OverlayViewModel : ObservableObject
         }
         foreach (var line in snapshot.Lines)
         {
-            TakeNewWords(line.UtteranceId, line.Text, final: true);
+            TakeNewWords(line.UtteranceId, line.Text, line.Cues, final: true);
         }
         if (snapshot.Tentative is { } t)
         {
-            TakeNewWords(t.UtteranceId, t.Text, final: false);
+            TakeNewWords(t.UtteranceId, t.Text, t.Cues, final: false);
         }
         _seedWords = false;
         if (_wordQueue.Count > 0 && _wordTimer is null or { IsEnabled: false })
@@ -324,7 +349,7 @@ public sealed partial class OverlayViewModel : ObservableObject
         }
     }
 
-    private void TakeNewWords(Guid id, string text, bool final)
+    private void TakeNewWords(Guid id, string text, IReadOnlyList<WordCue>? cues, bool final)
     {
         var words = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         // While still being spoken the last word may be incomplete or revised: hold it back.
@@ -337,7 +362,7 @@ public sealed partial class OverlayViewModel : ObservableObject
         }
         for (int i = done; i < stable; i++)
         {
-            _wordQueue.Enqueue(words[i]);
+            _wordQueue.Enqueue(new QueuedWord(words[i], cues is not null && i < cues.Count ? cues[i] : null));
         }
         _wordsEmitted[id] = Math.Max(done, stable);
     }
@@ -347,7 +372,17 @@ public sealed partial class OverlayViewModel : ObservableObject
         _wordQueue.Clear();
         _wordsEmitted.Clear();
         _wordTimer?.Stop();
-        SetWord("");
+        _beatShown = false;
+        PauseText = "";
+        SetWord("", 0);
+    }
+
+    /// <summary>Colour and weight of the shown word from how loudly it was spoken.</summary>
+    private void UpdateWordLook()
+    {
+        var baseColor = FrTextBrush is SolidColorBrush solid ? solid.Color : Colors.White;
+        WordTextBrush = WordEffects.TextBrush(baseColor, WordEmphasis);
+        WordFontWeight = WordEffects.Weight(FrFontWeight, WordEmphasis);
     }
 
     private void ShowNextWord()
@@ -357,24 +392,49 @@ public sealed partial class OverlayViewModel : ObservableObject
             _wordTimer?.Stop();
             return;
         }
-        string word = _wordQueue.Dequeue();
+        var first = _wordQueue.Peek();
+        // A pause in the speech before this word is shown as dots first (not while catching up on a backlog).
+        if (_settings.ShowPauses && !_beatShown && _wordQueue.Count <= 10 && first.Cue is { } cue && cue.PauseBeforeMs >= WordEffects.PauseBeatMinMs)
+        {
+            _beatShown = true;
+            SetWord("", 0);
+            PauseText = WordEffects.PauseDots(cue.PauseBeforeMs);
+            _lastActivity = DateTime.UtcNow;
+            StartWordTimer(Math.Min(cue.PauseBeforeMs, 1600) * 0.8);
+            return;
+        }
+        _beatShown = false;
+        PauseText = "";
+        _wordQueue.Dequeue();
+        string word = first.Text;
+        double emphasis = first.Cue?.Emphasis ?? 0;
         double delay = WordDelayMs(word, _wordQueue.Count, _settings.WordsPerMinute);
         if (_settings.WordGroupSize > 1)
         {
-            // Words that belong together are read in one glance ("a lot of", "der Hund", "give up"); never across punctuation.
-            while (_wordQueue.Count > 0 && WordGrouping.ShouldBind(word, _wordQueue.Peek(), _settings.WordGroupSize))
+            // Words that belong together are read in one glance ("a lot of", "der Hund", "give up"); never across punctuation or a pause.
+            while (_wordQueue.Count > 0 && WordGrouping.ShouldBind(word, _wordQueue.Peek().Text, _settings.WordGroupSize)
+                   && !(_settings.ShowPauses && _wordQueue.Peek().Cue is { PauseBeforeMs: >= WordEffects.PauseBeatMinMs }))
             {
-                string next = _wordQueue.Dequeue();
-                delay += WordDelayMs(next, _wordQueue.Count, _settings.WordsPerMinute) * 0.6;
-                word = word + " " + next;
+                var next = _wordQueue.Dequeue();
+                delay += WordDelayMs(next.Text, _wordQueue.Count, _settings.WordsPerMinute) * 0.6;
+                word = word + " " + next.Text;
+                if (Math.Abs(next.Cue?.Emphasis ?? 0) > Math.Abs(emphasis))
+                {
+                    emphasis = next.Cue!.Emphasis;
+                }
             }
         }
-        SetWord(word);
+        SetWord(word, emphasis);
         _lastActivity = DateTime.UtcNow;
+        StartWordTimer(delay);
+    }
+
+    private void StartWordTimer(double ms)
+    {
         _wordTimer ??= new DispatcherTimer(DispatcherPriority.Normal, Dispatcher.CurrentDispatcher);
         _wordTimer.Tick -= OnWordTick;
         _wordTimer.Tick += OnWordTick;
-        _wordTimer.Interval = TimeSpan.FromMilliseconds(delay);
+        _wordTimer.Interval = TimeSpan.FromMilliseconds(ms);
         _wordTimer.Start();
     }
 
@@ -403,9 +463,15 @@ public sealed partial class OverlayViewModel : ObservableObject
         return baseMs * factor * catchUp;
     }
 
-    private void SetWord(string word)
+    private void SetWord(string word, double emphasis)
     {
+        WordEmphasis = _settings.ShowEmphasis ? emphasis : 0;
+        UpdateWordLook();
         (WordBefore, WordPivot, WordAfter) = PivotLayout.Split(word);
+        if (word.Length > 0)
+        {
+            WordShown?.Invoke();
+        }
         OnPropertyChanged(nameof(HasContent));
         OnPropertyChanged(nameof(ShowPanel));
     }

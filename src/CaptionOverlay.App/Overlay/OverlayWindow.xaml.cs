@@ -43,6 +43,7 @@ public partial class OverlayWindow : Window
         _topmostTimer = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Background, (_, _) => ReassertTopmost(), Dispatcher);
 
         vm.PropertyChanged += (_, _) => OnContentChanged();
+        vm.WordShown += () => WordEffects.Pop(WordHost, vm.WordEmphasis);
         vm.Lines.CollectionChanged += (_, _) => OnContentChanged();
         MouseLeftButtonDown += OnMouseLeftButtonDown;
         DpiChanged += (_, _) => QueueHeightUpdate();

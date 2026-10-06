@@ -257,6 +257,8 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     [ObservableProperty] public partial double OverlayPivotScale { get; set; }
     [ObservableProperty] public partial double OverlayPivotSpacing { get; set; }
     [ObservableProperty] public partial bool OverlayShowSoundTags { get; set; }
+    [ObservableProperty] public partial bool OverlayShowEmphasis { get; set; }
+    [ObservableProperty] public partial bool OverlayShowPauses { get; set; }
 
     // ───── Hotkeys ─────
     [ObservableProperty] public partial string HotkeysToggleEditMode { get; set; } = "";
@@ -352,6 +354,8 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         OverlayPivotScale = o.PivotScale;
         OverlayPivotSpacing = o.PivotSpacing;
         OverlayShowSoundTags = o.ShowSoundTags;
+        OverlayShowEmphasis = o.ShowEmphasis;
+        OverlayShowPauses = o.ShowPauses;
 
         var h = _s.Hotkeys;
         HotkeysToggleEditMode = h.ToggleEditMode;
@@ -460,6 +464,8 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         o.PivotScale = OverlayPivotScale;
         o.PivotSpacing = OverlayPivotSpacing;
         o.ShowSoundTags = OverlayShowSoundTags;
+        o.ShowEmphasis = OverlayShowEmphasis;
+        o.ShowPauses = OverlayShowPauses;
 
         var h = _s.Hotkeys;
         h.ToggleEditMode = HotkeysToggleEditMode.Trim();
@@ -666,6 +672,8 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         OverlayModeIndex = (int)d.Mode;
         OverlayWordsPerMinute = d.WordsPerMinute;
         OverlayWordGroupSize = d.WordGroupSize;
+        OverlayShowEmphasis = d.ShowEmphasis;
+        OverlayShowPauses = d.ShowPauses;
         OverlayPivotColor = d.PivotColor;
         OverlayPivotScale = d.PivotScale;
         OverlayPivotSpacing = d.PivotSpacing;

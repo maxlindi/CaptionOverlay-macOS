@@ -1,8 +1,11 @@
+using CaptionOverlay.Core.Prosody;
+
 namespace CaptionOverlay.Core.Captions;
 
-public sealed record CaptionLine(string Text, TimeSpan Start, TimeSpan End, Guid UtteranceId);
+/// <param name="Cues">How each word was spoken (pause, emphasis), one per white-space separated word; null if unknown.</param>
+public sealed record CaptionLine(string Text, TimeSpan Start, TimeSpan End, Guid UtteranceId, IReadOnlyList<WordCue>? Cues = null);
 
-public sealed record TentativeCaption(Guid UtteranceId, string Text, int Sequence);
+public sealed record TentativeCaption(Guid UtteranceId, string Text, int Sequence, IReadOnlyList<WordCue>? Cues = null);
 
 public enum CaptionChangeKind
 {
@@ -72,7 +75,7 @@ public sealed class CaptionBuffer
     }
 
     /// <summary>Applies a partial result if it is for the active utterance and newer than the last applied one.</summary>
-    public bool ApplyPartial(Guid utteranceId, int sequence, string text)
+    public bool ApplyPartial(Guid utteranceId, int sequence, string text, IReadOnlyList<WordCue>? cues = null)
     {
         lock (_gate)
         {
@@ -81,14 +84,14 @@ public sealed class CaptionBuffer
                 return false;
             }
             _lastAppliedSequence = sequence;
-            _tentative = string.IsNullOrWhiteSpace(text) ? null : new TentativeCaption(utteranceId, text.Trim(), sequence);
+            _tentative = string.IsNullOrWhiteSpace(text) ? null : new TentativeCaption(utteranceId, text.Trim(), sequence, cues);
         }
         Raise(CaptionChangeKind.Tentative, null);
         return true;
     }
 
     /// <summary>Commits a final result. Empty text just closes the utterance (and clears its tentative line).</summary>
-    public CaptionLine? CommitFinal(Guid utteranceId, string? text, TimeSpan start, TimeSpan end)
+    public CaptionLine? CommitFinal(Guid utteranceId, string? text, TimeSpan start, TimeSpan end, IReadOnlyList<WordCue>? cues = null)
     {
         CaptionLine? line = null;
         bool changed;
@@ -102,7 +105,7 @@ public sealed class CaptionBuffer
             }
             if (!string.IsNullOrWhiteSpace(text))
             {
-                line = new CaptionLine(text.Trim(), start, end, utteranceId);
+                line = new CaptionLine(text.Trim(), start, end, utteranceId, cues);
                 _committed.Add(line);
                 changed = true;
             }

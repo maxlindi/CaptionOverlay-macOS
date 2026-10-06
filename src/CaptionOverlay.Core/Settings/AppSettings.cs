@@ -308,6 +308,12 @@ public sealed class OverlaySettings : OverlayTextStyle
     /// <summary>Show sound tags the model writes ([Music], (Applause), ♪) instead of removing them; helps deaf viewers.</summary>
     public bool ShowSoundTags { get; set; }
 
+    /// <summary>Fast Reading: loud words appear larger, bright and with a pop; quiet ones smaller and dimmer.</summary>
+    public bool ShowEmphasis { get; set; } = true;
+
+    /// <summary>Fast Reading: speech pauses are shown as dots.</summary>
+    public bool ShowPauses { get; set; } = true;
+
     /// <summary>Saved positions per monitor device name.</summary>
     public Dictionary<string, OverlayPlacement> Placements { get; set; } = [];
 

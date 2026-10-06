@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
 using CaptionOverlay.App.Overlay;
+using CaptionOverlay.Core.Prosody;
 using CaptionOverlay.Core.Settings;
 
 namespace CaptionOverlay.App.Settings;
@@ -23,6 +24,7 @@ public sealed class OverlayPreview : Border
     private int _sentence;
     private int _word = 1;
     private int _pause;
+    private bool _beat; // showing the dots of a pause before the next word
     private SettingsViewModel? _vm;
 
     public OverlayPreview()
@@ -121,6 +123,15 @@ public sealed class OverlayPreview : Border
         return groups;
     }
 
+    /// <summary>Sample cues for the preview: long words are stressed, the word after a comma or full stop follows a pause.</summary>
+    private static WordCue DemoCue(string[] words, int i)
+    {
+        int letters = words[i].Count(char.IsLetterOrDigit);
+        double emphasis = letters >= 8 ? 1 : letters >= 6 ? 0.55 : i % 5 == 2 ? -0.7 : 0;
+        bool pause = i > 0 && words[i - 1] is { Length: > 0 } prev && prev[^1] is '.' or ',' or '!' or '?';
+        return new WordCue(pause ? 650 : 0, emphasis);
+    }
+
     private bool WordMode => _vm?.OverlayModeIndex != (int)OverlayMode.Caption;
 
     private void UpdateTimer()
@@ -151,10 +162,20 @@ public sealed class OverlayPreview : Border
             }
             _sentence = (_sentence + 1) % _sentences.Length;
             _word = Groups()[0].End;
+            _beat = false;
         }
         else if (_word < _sentences[_sentence].Length)
         {
-            _word = Groups().First(g => g.End > _word).End;
+            var next = Groups().First(g => g.End > _word);
+            if (_vm!.OverlayShowPauses && !_beat && DemoCue(_sentences[_sentence], next.Start).PauseBeforeMs >= WordEffects.PauseBeatMinMs)
+            {
+                _beat = true; // the pause of the speaker, as dots, before the next word
+            }
+            else
+            {
+                _beat = false;
+                _word = next.End;
+            }
         }
         else
         {
@@ -195,11 +216,20 @@ public sealed class OverlayPreview : Border
         string[] words = _sentences[_sentence];
         var group = Groups().First(g => g.End > Math.Clamp(_word - 1, 0, words.Length - 1));
         string shown = string.Join(' ', words[group.Start..group.End]);
+        double emphasis = _vm.OverlayShowEmphasis
+            ? Enumerable.Range(group.Start, group.End - group.Start).Select(i => DemoCue(words, i).Emphasis).MaxBy(Math.Abs)
+            : 0;
+        if (_beat)
+        {
+            shown = "";
+            emphasis = 0;
+        }
         var (before, pivot, after) = PivotLayout.Split(shown);
 
         var family = new FontFamily(st.FontFamily);
-        var weight = FontWeight.FromOpenTypeWeight(Math.Clamp((int)st.FontWeight, 100, 950));
-        var fill = OverlayViewModel.ParseBrush(st.TextColor, Colors.White);
+        var weight = WordEffects.Weight(FontWeight.FromOpenTypeWeight(Math.Clamp((int)st.FontWeight, 100, 950)), emphasis);
+        var textColor = OverlayViewModel.ParseBrush(st.TextColor, Colors.White);
+        var fill = WordEffects.TextBrush(textColor.Color, emphasis);
         var stroke = OverlayViewModel.ParseBrush(st.OutlineColor, Colors.Black);
         double pivotSize = PivotLayout.FontSize(st.FontSize, _vm.OverlayPivotScale);
 
@@ -222,6 +252,18 @@ public sealed class OverlayPreview : Border
         grid.Children.Add(Part(before, st.FontSize, weight, fill, 0, HorizontalAlignment.Right));
         grid.Children.Add(mid);
         grid.Children.Add(Part(after, st.FontSize, weight, fill, 2, HorizontalAlignment.Left));
+        if (_beat)
+        {
+            var dots = Part(WordEffects.PauseDots(650), st.FontSize, FontWeights.Bold, textColor, 0, HorizontalAlignment.Center);
+            dots.Opacity = 0.8;
+            dots.VerticalAlignment = VerticalAlignment.Center;
+            Grid.SetColumnSpan(dots, 3);
+            grid.Children.Add(dots);
+        }
+        else
+        {
+            WordEffects.Pop(grid, emphasis);
+        }
 
         return new Border
         {
