@@ -297,6 +297,17 @@
                         <TextBlock Style="{StaticResource FieldLabel}" Text="{l:Loc Overlay_OutlineThickness, Value={Binding OverlayOutlineThickness}}" />
                         <Slider Minimum="0" Maximum="6" Value="{Binding OverlayOutlineThickness}" IsSnapToTickEnabled="True" TickFrequency="0.5" />
 
+                        <TextBlock Style="{StaticResource SectionHeader}" Text="{l:Loc Overlay_PivotSection}" />
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="{l:Loc Overlay_PivotColor}" />
+                        <DockPanel>
+                            <Border DockPanel.Dock="Right" Width="24" Margin="6,0,0,0" BorderBrush="Gray" BorderThickness="1" Background="{Binding OverlayPivotColor, Converter={StaticResource ColorToBrush}}" />
+                            <TextBox Text="{Binding OverlayPivotColor, UpdateSourceTrigger=LostFocus}" />
+                        </DockPanel>
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="{l:Loc Overlay_PivotSize, Value={Binding OverlayPivotScale}}" />
+                        <Slider Minimum="0.8" Maximum="2" Value="{Binding OverlayPivotScale}" IsSnapToTickEnabled="True" TickFrequency="0.05" />
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="{l:Loc Overlay_PivotSpacing, Value={Binding OverlayPivotSpacing}}" />
+                        <Slider Minimum="0" Maximum="30" Value="{Binding OverlayPivotSpacing}" IsSnapToTickEnabled="True" TickFrequency="1" />
+
                         <TextBlock Style="{StaticResource SectionHeader}" Text="{l:Loc Overlay_Background}" />
                         <TextBlock Style="{StaticResource FieldLabel}" Text="{l:Loc Overlay_BackgroundColor}" />
                         <DockPanel>
@@ -311,6 +322,10 @@
                         <Slider Minimum="1" Maximum="6" Value="{Binding OverlayLinesShown}" IsSnapToTickEnabled="True" TickFrequency="1" />
                         <TextBlock Style="{StaticResource FieldLabel}" Text="{l:Loc Overlay_FadeTimeout, Value={Binding OverlayFadeTimeoutSec}}" />
                         <Slider Minimum="0" Maximum="60" Value="{Binding OverlayFadeTimeoutSec}" IsSnapToTickEnabled="True" TickFrequency="1" />
+                        <CheckBox Content="{l:Loc Overlay_WordByWord}" IsChecked="{Binding OverlayWordByWord}" Margin="0,8,0,0" />
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="{l:Loc Overlay_WordsPerMinute, Value={Binding OverlayWordsPerMinute}}" />
+                        <Slider Minimum="100" Maximum="500" Value="{Binding OverlayWordsPerMinute}" IsSnapToTickEnabled="True" TickFrequency="10" />
+                        <CheckBox Content="{l:Loc Overlay_WordGrouping}" IsChecked="{Binding OverlayWordGrouping}" Margin="0,8,0,0" />
                         <CheckBox Content="{l:Loc Overlay_AnimateLines}" IsChecked="{Binding OverlayAnimateLines}" Margin="0,8,0,0" />
                         <CheckBox Content="{l:Loc Overlay_ShowSoundTags}" IsChecked="{Binding OverlayShowSoundTags}" Margin="0,8,0,0" />
                         <TextBlock Style="{StaticResource Hint}" Text="{l:Loc Overlay_ShowSoundTagsHint}" />

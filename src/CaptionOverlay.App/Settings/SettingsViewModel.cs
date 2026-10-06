@@ -238,6 +238,12 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     [ObservableProperty] public partial double OverlayLinesShown { get; set; }
     [ObservableProperty] public partial double OverlayFadeTimeoutSec { get; set; }
     [ObservableProperty] public partial bool OverlayAnimateLines { get; set; }
+    [ObservableProperty] public partial bool OverlayWordByWord { get; set; }
+    [ObservableProperty] public partial double OverlayWordsPerMinute { get; set; }
+    [ObservableProperty] public partial bool OverlayWordGrouping { get; set; }
+    [ObservableProperty] public partial string OverlayPivotColor { get; set; } = "";
+    [ObservableProperty] public partial double OverlayPivotScale { get; set; }
+    [ObservableProperty] public partial double OverlayPivotSpacing { get; set; }
     [ObservableProperty] public partial bool OverlayShowSoundTags { get; set; }
 
     // ───── Hotkeys ─────
@@ -333,6 +339,12 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         OverlayLinesShown = o.LinesShown;
         OverlayFadeTimeoutSec = o.FadeTimeoutSec;
         OverlayAnimateLines = o.AnimateLines;
+        OverlayWordByWord = o.WordByWord;
+        OverlayWordsPerMinute = o.WordsPerMinute;
+        OverlayWordGrouping = o.WordGrouping;
+        OverlayPivotColor = o.PivotColor;
+        OverlayPivotScale = o.PivotScale;
+        OverlayPivotSpacing = o.PivotSpacing;
         OverlayShowSoundTags = o.ShowSoundTags;
 
         var h = _s.Hotkeys;
@@ -441,6 +453,12 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         o.LinesShown = (int)OverlayLinesShown;
         o.FadeTimeoutSec = OverlayFadeTimeoutSec;
         o.AnimateLines = OverlayAnimateLines;
+        o.WordByWord = OverlayWordByWord;
+        o.WordsPerMinute = OverlayWordsPerMinute;
+        o.WordGrouping = OverlayWordGrouping;
+        o.PivotColor = OverlayPivotColor;
+        o.PivotScale = OverlayPivotScale;
+        o.PivotSpacing = OverlayPivotSpacing;
         o.ShowSoundTags = OverlayShowSoundTags;
 
         var h = _s.Hotkeys;
@@ -651,6 +669,12 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         OverlayLinesShown = d.LinesShown;
         OverlayFadeTimeoutSec = d.FadeTimeoutSec;
         OverlayAnimateLines = d.AnimateLines;
+        OverlayWordByWord = d.WordByWord;
+        OverlayWordsPerMinute = d.WordsPerMinute;
+        OverlayWordGrouping = d.WordGrouping;
+        OverlayPivotColor = d.PivotColor;
+        OverlayPivotScale = d.PivotScale;
+        OverlayPivotSpacing = d.PivotSpacing;
     }
 
     [RelayCommand]

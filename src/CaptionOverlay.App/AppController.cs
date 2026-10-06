@@ -497,7 +497,7 @@ public sealed partial class AppController : ObservableObject, IAsyncDisposable
     {
         if (!Pipeline.IsPaused)
         {
-            OverlayViewModel.Update(Pipeline.Captions.GetSnapshot(Settings.Overlay.LinesShown));
+            OverlayViewModel.Update(Pipeline.Captions.GetSnapshot(Math.Max(Settings.Overlay.LinesShown, 8)));
         }
     }
 
@@ -584,7 +584,6 @@ public sealed partial class AppController : ObservableObject, IAsyncDisposable
             return; // keep the start error visible
         }
         StatusText = text;
-        OverlayViewModel.StatusText = text;
         _tray?.SetToolTip($"CaptionOverlay — {text}");
     }
 

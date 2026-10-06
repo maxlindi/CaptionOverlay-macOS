@@ -19,6 +19,7 @@ public sealed class OutlinedTextBlock : FrameworkElement
     public static readonly DependencyProperty StrokeProperty = Register(nameof(Stroke), typeof(Brush), Brushes.Black, affectsMeasure: false);
     public static readonly DependencyProperty StrokeThicknessProperty = Register(nameof(StrokeThickness), typeof(double), 2.0);
     public static readonly DependencyProperty TextAlignmentProperty = Register(nameof(TextAlignment), typeof(TextAlignment), TextAlignment.Center);
+    public static readonly DependencyProperty NoWrapProperty = Register(nameof(NoWrap), typeof(bool), false);
 
     private FormattedText? _formatted;
     private Geometry? _geometry;
@@ -41,6 +42,9 @@ public sealed class OutlinedTextBlock : FrameworkElement
     public double StrokeThickness { get => (double)GetValue(StrokeThicknessProperty); set => SetValue(StrokeThicknessProperty, value); }
 
     public TextAlignment TextAlignment { get => (TextAlignment)GetValue(TextAlignmentProperty); set => SetValue(TextAlignmentProperty, value); }
+
+    /// <summary>Never wrap (single words): the text is always as wide as it is, whatever the available width.</summary>
+    public bool NoWrap { get => (bool)GetValue(NoWrapProperty); set => SetValue(NoWrapProperty, value); }
 
     protected override Size MeasureOverride(Size availableSize)
     {
@@ -91,8 +95,8 @@ public sealed class OutlinedTextBlock : FrameworkElement
             Fill,
             VisualTreeHelper.GetDpi(this).PixelsPerDip)
         {
-            MaxTextWidth = Math.Max(1, width - 2 * StrokeThickness),
-            TextAlignment = TextAlignment,
+            MaxTextWidth = NoWrap ? 100000 : Math.Max(1, width - 2 * StrokeThickness),
+            TextAlignment = NoWrap ? System.Windows.TextAlignment.Left : TextAlignment,
             Trimming = TextTrimming.None,
         };
         return ft;

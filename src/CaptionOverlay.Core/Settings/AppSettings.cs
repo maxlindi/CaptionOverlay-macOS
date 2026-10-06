@@ -230,6 +230,24 @@ public sealed class OverlaySettings
     /// <summary>Slide lines in and out instead of switching instantly (independent of the Windows animation setting).</summary>
     public bool AnimateLines { get; set; } = true;
 
+    /// <summary>Show one word at a time at a fixed spot (RSVP) instead of caption lines.</summary>
+    public bool WordByWord { get; set; } = true;
+
+    /// <summary>Base speed of word-by-word display; punctuation and long words add pauses.</summary>
+    public double WordsPerMinute { get; set; } = 250;
+
+    /// <summary>Show short words (the, of, der, und …) together with the next word, so they are read in one glance.</summary>
+    public bool WordGrouping { get; set; } = true;
+
+    /// <summary>Colour of the highlighted pivot letter in word-by-word mode.</summary>
+    public string PivotColor { get; set; } = "#FFFF5A4D";
+
+    /// <summary>Size of the pivot letter relative to the text (1 = same size).</summary>
+    public double PivotScale { get; set; } = 1;
+
+    /// <summary>Extra space left and right of the pivot letter, in device-independent pixels.</summary>
+    public double PivotSpacing { get; set; }
+
     /// <summary>Show sound tags the model writes ([Music], (Applause), ♪) instead of removing them; helps deaf viewers.</summary>
     public bool ShowSoundTags { get; set; }
 

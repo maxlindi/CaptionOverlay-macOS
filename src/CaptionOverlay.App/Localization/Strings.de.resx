@@ -237,6 +237,13 @@ Details stehen im Protokollordner.</value></data>
   <data name="Overlay_Behaviour" xml:space="preserve"><value>Verhalten</value></data>
   <data name="Overlay_LinesShown" xml:space="preserve"><value>Angezeigte Zeilen: {0:F0}</value></data>
   <data name="Overlay_FadeTimeout" xml:space="preserve"><value>Nach {0:F0} s ohne Sprache ausblenden (0 = nie)</value></data>
+  <data name="Overlay_WordByWord" xml:space="preserve"><value>Wort für Wort an einer Stelle (Schnelllese-Stil)</value></data>
+  <data name="Overlay_WordsPerMinute" xml:space="preserve"><value>Tempo: {0:F0} Wörter pro Minute (Atempausen an Satzzeichen)</value></data>
+  <data name="Overlay_WordGrouping" xml:space="preserve"><value>Zusammengehörige Wörter auf einmal zeigen (der Hund, zum Beispiel, a lot of)</value></data>
+  <data name="Overlay_PivotSection" xml:space="preserve"><value>Markierter Buchstabe (Wort für Wort)</value></data>
+  <data name="Overlay_PivotColor" xml:space="preserve"><value>Farbe</value></data>
+  <data name="Overlay_PivotSize" xml:space="preserve"><value>Größe: {0:P0} des Textes</value></data>
+  <data name="Overlay_PivotSpacing" xml:space="preserve"><value>Abstand links und rechts: {0:F0} px</value></data>
   <data name="Overlay_AnimateLines" xml:space="preserve"><value>Zeilenwechsel animieren (neue Zeilen gleiten herein, alte scrollen hinaus)</value></data>
   <data name="Overlay_ShowSoundTags" xml:space="preserve"><value>Geräusche wie [Musik], (Applaus) oder ♪ anzeigen</value></data>
   <data name="Overlay_ShowSoundTagsHint" xml:space="preserve"><value>Hilfreich für gehörlose und schwerhörige Menschen. Ob Geräusche überhaupt geschrieben werden, hängt vom Modell und vom Server ab.</value></data>

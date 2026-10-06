@@ -98,7 +98,13 @@ public sealed partial class OverlayViewModel : ObservableObject
     [ObservableProperty]
     public partial int LinesShown { get; set; }
 
-    public bool HasContent => Lines.Any(l => !l.IsLeaving);
+    public Brush PivotBrush { get; private set; } = Brushes.OrangeRed;
+
+    public Thickness PivotMargin { get; private set; }
+
+    public double PivotFontSize => FontSize * Math.Clamp(_settings.PivotScale <= 0 ? 1 : _settings.PivotScale, 0.5, 3);
+
+    public bool HasContent => WordMode ? WordPivot.Length > 0 : Lines.Any(l => !l.IsLeaving);
 
     public bool ShowPanel => IsEditMode || (HasContent && !IsFaded);
 
@@ -116,6 +122,10 @@ public sealed partial class OverlayViewModel : ObservableObject
         BackgroundOpacity = s.BackgroundOpacity;
         LinesShown = Math.Max(1, s.LinesShown);
         RevealDecorator.Enabled = s.AnimateLines;
+        SetWordMode(s.WordByWord);
+        PivotBrush = ParseBrush(s.PivotColor, Color.FromRgb(0xFF, 0x5A, 0x4D));
+        PivotMargin = new Thickness(Math.Clamp(s.PivotSpacing, 0, 60), 0, Math.Clamp(s.PivotSpacing, 0, 60), 0);
+        OnPropertyChanged(nameof(PivotFontSize));
         UpdateBackground();
         Refresh(); // the font may have changed: split again
     }
@@ -138,7 +148,7 @@ public sealed partial class OverlayViewModel : ObservableObject
     /// <summary>Splits the last captions again (width or font changed).</summary>
     public void Refresh()
     {
-        if (_lastSnapshot is { } snapshot)
+        if (!WordMode && _lastSnapshot is { } snapshot)
         {
             Render(snapshot);
         }
@@ -153,9 +163,210 @@ public sealed partial class OverlayViewModel : ObservableObject
     public void Update(CaptionSnapshot snapshot)
     {
         _lastSnapshot = snapshot;
-        Render(snapshot);
+        if (WordMode)
+        {
+            EnqueueWords(snapshot);
+        }
+        else
+        {
+            Render(snapshot);
+        }
         _lastActivity = DateTime.UtcNow;
         IsFaded = false;
+        OnPropertyChanged(nameof(ShowPanel));
+    }
+
+    // ───── Word by word (RSVP) ─────
+
+    private readonly Queue<string> _wordQueue = new();
+    private readonly Dictionary<Guid, int> _wordsEmitted = [];
+    private DispatcherTimer? _wordTimer;
+    private bool _seedWords;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasContent), nameof(ShowPanel))]
+    public partial bool WordMode { get; set; }
+
+    /// <summary>Current word, split at its pivot letter so the pivot stays at one fixed spot.</summary>
+    [ObservableProperty]
+    public partial string WordBefore { get; set; } = "";
+
+    [ObservableProperty]
+    public partial string WordPivot { get; set; } = "";
+
+    [ObservableProperty]
+    public partial string WordAfter { get; set; } = "";
+
+    private void SetWordMode(bool on)
+    {
+        if (on == WordMode)
+        {
+            return;
+        }
+        ResetWords();
+        WordMode = on;
+        if (on)
+        {
+            foreach (var line in Lines.ToList())
+            {
+                line.RemovalTimer?.Stop();
+                Lines.Remove(line);
+            }
+            // Text that is already on screen is not read out again: mark it as shown.
+            _seedWords = _lastSnapshot is not null;
+            if (_lastSnapshot is { } snapshot)
+            {
+                EnqueueWords(snapshot);
+            }
+        }
+    }
+
+    private void EnqueueWords(CaptionSnapshot snapshot)
+    {
+        if (snapshot.Lines.Count == 0 && snapshot.Tentative is null)
+        {
+            ResetWords();
+            _seedWords = false;
+            return;
+        }
+        if (_wordsEmitted.Count > 500)
+        {
+            _wordsEmitted.Clear();
+        }
+        foreach (var line in snapshot.Lines)
+        {
+            TakeNewWords(line.UtteranceId, line.Text, final: true);
+        }
+        if (snapshot.Tentative is { } t)
+        {
+            TakeNewWords(t.UtteranceId, t.Text, final: false);
+        }
+        _seedWords = false;
+        if (_wordQueue.Count > 0 && _wordTimer is null or { IsEnabled: false })
+        {
+            ShowNextWord();
+        }
+    }
+
+    private void TakeNewWords(Guid id, string text, bool final)
+    {
+        var words = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        // While still being spoken the last word may be incomplete or revised: hold it back.
+        int stable = final ? words.Length : words.Length - 1;
+        _wordsEmitted.TryGetValue(id, out int done);
+        if (_seedWords)
+        {
+            _wordsEmitted[id] = Math.Max(done, stable); // old text from before the mode was switched on
+            return;
+        }
+        for (int i = done; i < stable; i++)
+        {
+            _wordQueue.Enqueue(words[i]);
+        }
+        _wordsEmitted[id] = Math.Max(done, stable);
+    }
+
+    private void ResetWords()
+    {
+        _wordQueue.Clear();
+        _wordsEmitted.Clear();
+        _wordTimer?.Stop();
+        SetWord("");
+    }
+
+    private void ShowNextWord()
+    {
+        if (_wordQueue.Count == 0)
+        {
+            _wordTimer?.Stop();
+            return;
+        }
+        string word = _wordQueue.Dequeue();
+        double delay = WordDelayMs(word, _wordQueue.Count, _settings.WordsPerMinute);
+        if (_settings.WordGrouping)
+        {
+            // Words that belong together are read in one glance ("a lot of", "der Hund", "give up"); never across punctuation.
+            while (_wordQueue.Count > 0 && WordGrouping.ShouldBind(word, _wordQueue.Peek()))
+            {
+                string next = _wordQueue.Dequeue();
+                delay += WordDelayMs(next, _wordQueue.Count, _settings.WordsPerMinute) * 0.6;
+                word = word + " " + next;
+            }
+        }
+        SetWord(word);
+        _lastActivity = DateTime.UtcNow;
+        _wordTimer ??= new DispatcherTimer(DispatcherPriority.Normal, Dispatcher.CurrentDispatcher);
+        _wordTimer.Tick -= OnWordTick;
+        _wordTimer.Tick += OnWordTick;
+        _wordTimer.Interval = TimeSpan.FromMilliseconds(delay);
+        _wordTimer.Start();
+    }
+
+    private void OnWordTick(object? sender, EventArgs e) => ShowNextWord();
+
+    /// <summary>How long a word stays: base speed, longer for long words, breathing pauses at punctuation, faster when behind.</summary>
+    internal static double WordDelayMs(string word, int queued, double wordsPerMinute = 250)
+    {
+        double baseMs = 60000.0 / Math.Clamp(wordsPerMinute, 60, 900);
+        string letters = word.Trim('"', '\'', ')', ']', '»', '“', '”', '„', '…');
+        double factor = 1;
+        int len = word.Count(char.IsLetterOrDigit);
+        if (len > 6)
+        {
+            factor += Math.Min(0.6, (len - 6) * 0.1);
+        }
+        if (letters.EndsWith('.') || letters.EndsWith('!') || letters.EndsWith('?'))
+        {
+            factor += 1.3;
+        }
+        else if (letters.EndsWith(',') || letters.EndsWith(';') || letters.EndsWith(':') || letters.EndsWith('–') || letters.EndsWith('-'))
+        {
+            factor += 0.6;
+        }
+        double catchUp = queued > 10 ? Math.Max(0.5, 10.0 / queued) : 1;
+        return baseMs * factor * catchUp;
+    }
+
+    private void SetWord(string word)
+    {
+        if (word.Length == 0)
+        {
+            WordBefore = WordPivot = WordAfter = "";
+        }
+        else
+        {
+            // A group ("of the house") puts the pivot in its longest word, the one the eye should rest on.
+            int tokenStart = 0;
+            for (int pos = 0, best = -1; pos <= word.Length; )
+            {
+                int end = word.IndexOf(' ', pos);
+                if (end < 0)
+                {
+                    end = word.Length;
+                }
+                int letters = word[pos..end].Count(char.IsLetterOrDigit);
+                if (letters > best)
+                {
+                    best = letters;
+                    tokenStart = pos;
+                }
+                pos = end + 1;
+            }
+            int tokenEnd = word.IndexOf(' ', tokenStart);
+            string token = tokenEnd < 0 ? word[tokenStart..] : word[tokenStart..tokenEnd];
+            int firstLetter = 0;
+            while (firstLetter < token.Length - 1 && !char.IsLetterOrDigit(token[firstLetter]))
+            {
+                firstLetter++;
+            }
+            int core = token.Count(char.IsLetterOrDigit);
+            int pivotInCore = core <= 1 ? 0 : core <= 5 ? 1 : core <= 9 ? 2 : core <= 13 ? 3 : 4;
+            int pivot = tokenStart + firstLetter + Math.Min(pivotInCore, Math.Max(0, token.Length - 1 - firstLetter));
+            WordBefore = word[..pivot];
+            WordPivot = word[pivot].ToString();
+            WordAfter = word[(pivot + 1)..];
+        }
+        OnPropertyChanged(nameof(HasContent));
         OnPropertyChanged(nameof(ShowPanel));
     }
 
@@ -231,6 +442,8 @@ public sealed partial class OverlayViewModel : ObservableObject
     }
 
     partial void OnBackgroundOpacityChanged(double value) => UpdateBackground();
+
+    partial void OnFontSizeChanged(double value) => OnPropertyChanged(nameof(PivotFontSize));
 
     partial void OnLinesShownChanged(int value) => Refresh();
 
