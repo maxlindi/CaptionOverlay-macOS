@@ -401,4 +401,6 @@ Details are in the log folder.</value></data>
   <data name="Ov_EmphasisSub" xml:space="preserve"><value>Loud words appear larger, yellow and with a pop, quiet ones smaller and dimmer.</value></data>
   <data name="Ov_Pauses" xml:space="preserve"><value>Show pauses</value></data>
   <data name="Ov_PausesSub" xml:space="preserve"><value>A pause in speaking appears as dots (• • •).</value></data>
+  <data name="Ov_Sensitivity" xml:space="preserve"><value>Loudness sensitivity</value></data>
+  <data name="Ov_SensitivitySub" xml:space="preserve"><value>Higher: even small differences stand out. Lower: only very loud words. Adjust it to your sound source.</value></data>
 </root>

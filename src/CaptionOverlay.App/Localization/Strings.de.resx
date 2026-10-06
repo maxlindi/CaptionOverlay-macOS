@@ -406,4 +406,6 @@ Details stehen im Protokollordner.</value></data>
   <data name="Ov_EmphasisSub" xml:space="preserve"><value>Laute Wörter erscheinen größer, gelb und mit Schwung, leise kleiner und blasser.</value></data>
   <data name="Ov_Pauses" xml:space="preserve"><value>Pausen zeigen</value></data>
   <data name="Ov_PausesSub" xml:space="preserve"><value>Eine Sprechpause erscheint als Punkte (• • •).</value></data>
+  <data name="Ov_Sensitivity" xml:space="preserve"><value>Empfindlichkeit</value></data>
+  <data name="Ov_SensitivitySub" xml:space="preserve"><value>Höher: schon kleine Unterschiede fallen auf. Niedriger: nur sehr laute Wörter. Passe es an deine Tonquelle an.</value></data>
 </root>

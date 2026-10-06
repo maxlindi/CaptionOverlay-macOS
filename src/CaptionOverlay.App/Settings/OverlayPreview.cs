@@ -217,7 +217,7 @@ public sealed class OverlayPreview : Border
         var group = Groups().First(g => g.End > Math.Clamp(_word - 1, 0, words.Length - 1));
         string shown = string.Join(' ', words[group.Start..group.End]);
         double emphasis = _vm.OverlayShowEmphasis
-            ? Enumerable.Range(group.Start, group.End - group.Start).Select(i => DemoCue(words, i).Emphasis).MaxBy(Math.Abs)
+            ? Math.Clamp(Enumerable.Range(group.Start, group.End - group.Start).Select(i => DemoCue(words, i).Emphasis).MaxBy(Math.Abs) * _vm.OverlayEmphasisSensitivity, -1, 1)
             : 0;
         if (_beat)
         {

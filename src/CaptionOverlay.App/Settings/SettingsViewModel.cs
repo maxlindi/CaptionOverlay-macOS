@@ -258,6 +258,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     [ObservableProperty] public partial double OverlayPivotSpacing { get; set; }
     [ObservableProperty] public partial bool OverlayShowSoundTags { get; set; }
     [ObservableProperty] public partial bool OverlayShowEmphasis { get; set; }
+    [ObservableProperty] public partial double OverlayEmphasisSensitivity { get; set; }
     [ObservableProperty] public partial bool OverlayShowPauses { get; set; }
 
     // ───── Hotkeys ─────
@@ -355,6 +356,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         OverlayPivotSpacing = o.PivotSpacing;
         OverlayShowSoundTags = o.ShowSoundTags;
         OverlayShowEmphasis = o.ShowEmphasis;
+        OverlayEmphasisSensitivity = o.EmphasisSensitivity;
         OverlayShowPauses = o.ShowPauses;
 
         var h = _s.Hotkeys;
@@ -465,6 +467,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         o.PivotSpacing = OverlayPivotSpacing;
         o.ShowSoundTags = OverlayShowSoundTags;
         o.ShowEmphasis = OverlayShowEmphasis;
+        o.EmphasisSensitivity = OverlayEmphasisSensitivity;
         o.ShowPauses = OverlayShowPauses;
 
         var h = _s.Hotkeys;
@@ -673,6 +676,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         OverlayWordsPerMinute = d.WordsPerMinute;
         OverlayWordGroupSize = d.WordGroupSize;
         OverlayShowEmphasis = d.ShowEmphasis;
+        OverlayEmphasisSensitivity = d.EmphasisSensitivity;
         OverlayShowPauses = d.ShowPauses;
         OverlayPivotColor = d.PivotColor;
         OverlayPivotScale = d.PivotScale;

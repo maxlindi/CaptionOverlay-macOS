@@ -465,7 +465,7 @@ public sealed partial class OverlayViewModel : ObservableObject
 
     private void SetWord(string word, double emphasis)
     {
-        WordEmphasis = _settings.ShowEmphasis ? emphasis : 0;
+        WordEmphasis = _settings.ShowEmphasis ? Math.Clamp(emphasis * _settings.EmphasisSensitivity, -1, 1) : 0;
         UpdateWordLook();
         (WordBefore, WordPivot, WordAfter) = PivotLayout.Split(word);
         if (word.Length > 0)

@@ -358,6 +358,12 @@
                                     <local:SettingRow Title="{l:Loc Ov_Emphasis}" Subtitle="{l:Loc Ov_EmphasisSub}">
                                         <ToggleButton Style="{StaticResource Switch}" IsChecked="{Binding OverlayShowEmphasis}" />
                                     </local:SettingRow>
+                                    <local:SettingRow Title="{l:Loc Ov_Sensitivity}" Subtitle="{l:Loc Ov_SensitivitySub}" IsEnabled="{Binding OverlayShowEmphasis}">
+                                        <DockPanel>
+                                            <TextBlock Style="{StaticResource ValueText}" Text="{l:Loc Ov_V_Pct, Value={Binding OverlayEmphasisSensitivity}}" />
+                                            <Slider Minimum="0.3" Maximum="3" Value="{Binding OverlayEmphasisSensitivity}" IsSnapToTickEnabled="True" TickFrequency="0.05" />
+                                        </DockPanel>
+                                    </local:SettingRow>
                                     <local:SettingRow Title="{l:Loc Ov_Pauses}" Subtitle="{l:Loc Ov_PausesSub}">
                                         <ToggleButton Style="{StaticResource Switch}" IsChecked="{Binding OverlayShowPauses}" />
                                     </local:SettingRow>

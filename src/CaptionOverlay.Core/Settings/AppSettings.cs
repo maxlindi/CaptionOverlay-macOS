@@ -47,6 +47,7 @@ public sealed class AppSettings
             Overlay.WordGrouping = true;
         }
         Overlay.WordGroupSize = Math.Clamp(Overlay.WordGroupSize, 1, 5);
+        Overlay.EmphasisSensitivity = double.IsFinite(Overlay.EmphasisSensitivity) ? Math.Clamp(Overlay.EmphasisSensitivity, 0.3, 3) : 1;
 
         if (Audio.SpeechThreshold is < 0.1f or > 0.95f)
         {
@@ -310,6 +311,9 @@ public sealed class OverlaySettings : OverlayTextStyle
 
     /// <summary>Fast Reading: loud words appear larger, bright and with a pop; quiet ones smaller and dimmer.</summary>
     public bool ShowEmphasis { get; set; } = true;
+
+    /// <summary>How strongly loudness differences show (1 = as measured, 2 = twice as strong, 0.5 = half): lets the user calibrate to the sound source.</summary>
+    public double EmphasisSensitivity { get; set; } = 1;
 
     /// <summary>Fast Reading: speech pauses are shown as dots.</summary>
     public bool ShowPauses { get; set; } = true;
