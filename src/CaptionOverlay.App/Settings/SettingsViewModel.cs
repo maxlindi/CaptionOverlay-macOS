@@ -78,6 +78,12 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         FontFamilies = [.. Fonts.SystemFontFamilies.Select(f => f.Source).Order(StringComparer.CurrentCultureIgnoreCase)];
         CaptionStyle = new OverlayStyleViewModel { FontFamilies = FontFamilies };
         FastStyle = new OverlayStyleViewModel { FontFamilies = FontFamilies };
+        CommonStyle = new OverlayStyleViewModel { FontFamilies = FontFamilies };
+        CommonStyle.Edited += () =>
+        {
+            CaptionStyle.CopyCommonFrom(CommonStyle, notify: true);
+            FastStyle.CopyCommonFrom(CommonStyle, notify: true);
+        };
         CaptionStyle.Edited += () => OnPropertyChanged("OverlayCaptionStyle");
         FastStyle.Edited += () => OnPropertyChanged("OverlayFastStyle");
         ApiProviders = [.. ApiProviderPreset.All.Select(p => p == ApiProviderPreset.Custom ? Choice.Localized(p.Id, "Api_CustomProvider") : new Choice(p.Id, p.Name))];
@@ -235,6 +241,12 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     public OverlayStyleViewModel CaptionStyle { get; }
 
     public OverlayStyleViewModel FastStyle { get; }
+
+    /// <summary>
+    /// The main look shared by all display modes (font, colours, outline, background). It is the one the user edits;
+    /// every change is copied into the Caption and the Fast Reading style, which keep their own size.
+    /// </summary>
+    public OverlayStyleViewModel CommonStyle { get; }
     /// <summary>The Overlay tab shows the few common settings; this opens the detailed ones (not saved).</summary>
     [ObservableProperty] public partial bool ShowOverlayDetails { get; set; }
     [ObservableProperty] public partial double OverlayLinesShown { get; set; }
@@ -345,6 +357,8 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         var o = _s.Overlay;
         CaptionStyle.LoadFrom(o);
         FastStyle.LoadFrom(o.FastReadingStyle);
+        CommonStyle.LoadFrom(o); // the Caption style is the master of the shared look
+        FastStyle.CopyCommonFrom(CommonStyle, notify: false);
         OverlayLinesShown = o.LinesShown;
         OverlayFadeTimeoutSec = o.FadeTimeoutSec;
         OverlayAnimateLines = o.AnimateLines;
@@ -669,6 +683,8 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         var d = new OverlaySettings();
         CaptionStyle.LoadFrom(d);
         FastStyle.LoadFrom(d.FastReadingStyle);
+        CommonStyle.LoadFrom(d);
+        FastStyle.CopyCommonFrom(CommonStyle, notify: false);
         OverlayLinesShown = d.LinesShown;
         OverlayFadeTimeoutSec = d.FadeTimeoutSec;
         OverlayAnimateLines = d.AnimateLines;

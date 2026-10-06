@@ -408,4 +408,7 @@ Details stehen im Protokollordner.</value></data>
   <data name="Ov_PausesSub" xml:space="preserve"><value>Eine Sprechpause erscheint als Punkte (• • •).</value></data>
   <data name="Ov_Sensitivity" xml:space="preserve"><value>Empfindlichkeit</value></data>
   <data name="Ov_SensitivitySub" xml:space="preserve"><value>Höher: schon kleine Unterschiede fallen auf. Niedriger: nur sehr laute Wörter. Passe es an deine Tonquelle an.</value></data>
+  <data name="Ov_AllModes" xml:space="preserve"><value>Für alle Modi</value></data>
+  <data name="Ov_OnlyCaption" xml:space="preserve"><value>Nur Caption</value></data>
+  <data name="Ov_OnlyFast" xml:space="preserve"><value>Nur Fast Reading</value></data>
 </root>

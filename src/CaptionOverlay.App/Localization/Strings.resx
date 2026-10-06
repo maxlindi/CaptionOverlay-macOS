@@ -403,4 +403,7 @@ Details are in the log folder.</value></data>
   <data name="Ov_PausesSub" xml:space="preserve"><value>A pause in speaking appears as dots (• • •).</value></data>
   <data name="Ov_Sensitivity" xml:space="preserve"><value>Loudness sensitivity</value></data>
   <data name="Ov_SensitivitySub" xml:space="preserve"><value>Higher: even small differences stand out. Lower: only very loud words. Adjust it to your sound source.</value></data>
+  <data name="Ov_AllModes" xml:space="preserve"><value>All modes</value></data>
+  <data name="Ov_OnlyCaption" xml:space="preserve"><value>Caption only</value></data>
+  <data name="Ov_OnlyFast" xml:space="preserve"><value>Fast Reading only</value></data>
 </root>

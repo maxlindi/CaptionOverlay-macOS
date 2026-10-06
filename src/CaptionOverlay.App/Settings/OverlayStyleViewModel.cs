@@ -71,6 +71,33 @@ public sealed partial class OverlayStyleViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// Takes over the properties all display modes share (everything except the size). Raises <see cref="Edited"/> once
+    /// when <paramref name="notify"/> is set, not once per property.
+    /// </summary>
+    public void CopyCommonFrom(OverlayStyleViewModel s, bool notify)
+    {
+        IsLoading = true;
+        try
+        {
+            FontFamily = s.FontFamily;
+            FontWeight = s.FontWeight;
+            TextColor = s.TextColor;
+            OutlineColor = s.OutlineColor;
+            OutlineThickness = s.OutlineThickness;
+            BackgroundColor = s.BackgroundColor;
+            BackgroundOpacity = s.BackgroundOpacity;
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+        if (notify)
+        {
+            Edited?.Invoke();
+        }
+    }
+
     public void SaveTo(OverlayTextStyle s)
     {
         s.FontFamily = string.IsNullOrWhiteSpace(FontFamily) ? "Segoe UI" : FontFamily;
