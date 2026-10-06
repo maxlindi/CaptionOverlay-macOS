@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
@@ -241,10 +241,10 @@ Details are in the log folder.</value></data>
   <data name="Overlay_Behaviour" xml:space="preserve"><value>Behaviour</value></data>
   <data name="Overlay_LinesShown" xml:space="preserve"><value>Lines shown: {0:F0}</value></data>
   <data name="Overlay_FadeTimeout" xml:space="preserve"><value>Hide after {0:F0} s without speech (0 = never)</value></data>
-  <data name="Overlay_WordByWord" xml:space="preserve"><value>Word by word at one spot (fast-reading style)</value></data>
+  <data name="Overlay_WordByWord" xml:space="preserve"><value>Fast reading: one word at a fixed spot</value></data>
   <data name="Overlay_WordsPerMinute" xml:space="preserve"><value>Speed: {0:F0} words per minute (pauses at punctuation)</value></data>
   <data name="Overlay_WordGrouping" xml:space="preserve"><value>Show words that belong together at once (the house, a lot of, give up)</value></data>
-  <data name="Overlay_PivotSection" xml:space="preserve"><value>Highlighted letter (word by word)</value></data>
+  <data name="Overlay_PivotSection" xml:space="preserve"><value>Fast reading: highlighted letter</value></data>
   <data name="Overlay_PivotColor" xml:space="preserve"><value>Colour</value></data>
   <data name="Overlay_PivotSize" xml:space="preserve"><value>Size: {0:P0} of the text</value></data>
   <data name="Overlay_PivotSpacing" xml:space="preserve"><value>Space left and right: {0:F0} px</value></data>
