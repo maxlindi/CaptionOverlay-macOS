@@ -104,7 +104,7 @@ public sealed partial class OverlayViewModel : ObservableObject
 
     public double PivotFontSize => FontSize * Math.Clamp(_settings.PivotScale <= 0 ? 1 : _settings.PivotScale, 0.5, 3);
 
-    public bool HasContent => WordMode ? WordPivot.Length > 0 : Lines.Any(l => !l.IsLeaving);
+    public bool HasContent => WordPivot.Length > 0 || Lines.Any(l => !l.IsLeaving);
 
     public bool ShowPanel => IsEditMode || (HasContent && !IsFaded);
 
@@ -122,7 +122,8 @@ public sealed partial class OverlayViewModel : ObservableObject
         BackgroundOpacity = s.BackgroundOpacity;
         LinesShown = Math.Max(1, s.LinesShown);
         RevealDecorator.Enabled = s.AnimateLines;
-        SetWordMode(s.WordByWord);
+        SetWordMode(s.Mode != OverlayMode.Caption);
+        SetShowLines(s.Mode != OverlayMode.FastReading);
         PivotBrush = ParseBrush(s.PivotColor, Color.FromRgb(0xFF, 0x5A, 0x4D));
         PivotMargin = new Thickness(Math.Clamp(s.PivotSpacing, 0, 60), 0, Math.Clamp(s.PivotSpacing, 0, 60), 0);
         OnPropertyChanged(nameof(PivotFontSize));
@@ -148,7 +149,7 @@ public sealed partial class OverlayViewModel : ObservableObject
     /// <summary>Splits the last captions again (width or font changed).</summary>
     public void Refresh()
     {
-        if (!WordMode && _lastSnapshot is { } snapshot)
+        if (ShowLines && _lastSnapshot is { } snapshot)
         {
             Render(snapshot);
         }
@@ -167,7 +168,7 @@ public sealed partial class OverlayViewModel : ObservableObject
         {
             EnqueueWords(snapshot);
         }
-        else
+        if (ShowLines)
         {
             Render(snapshot);
         }
@@ -197,6 +198,31 @@ public sealed partial class OverlayViewModel : ObservableObject
     [ObservableProperty]
     public partial string WordAfter { get; set; } = "";
 
+    /// <summary>Caption lines are shown (Caption and Combined mode).</summary>
+    [ObservableProperty]
+    public partial bool ShowLines { get; set; } = true;
+
+    private void SetShowLines(bool on)
+    {
+        if (on == ShowLines)
+        {
+            return;
+        }
+        ShowLines = on;
+        if (on)
+        {
+            Refresh();
+            return;
+        }
+        foreach (var line in Lines.ToList())
+        {
+            line.RemovalTimer?.Stop();
+            Lines.Remove(line);
+        }
+        OnPropertyChanged(nameof(HasContent));
+        OnPropertyChanged(nameof(ShowPanel));
+    }
+
     private void SetWordMode(bool on)
     {
         if (on == WordMode)
@@ -207,11 +233,6 @@ public sealed partial class OverlayViewModel : ObservableObject
         WordMode = on;
         if (on)
         {
-            foreach (var line in Lines.ToList())
-            {
-                line.RemovalTimer?.Stop();
-                Lines.Remove(line);
-            }
             // Text that is already on screen is not read out again: mark it as shown.
             _seedWords = _lastSnapshot is not null;
             if (_lastSnapshot is { } snapshot)

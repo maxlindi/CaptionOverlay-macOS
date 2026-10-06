@@ -81,6 +81,24 @@
                     </Style>
                 </Border.Style>
                 <StackPanel>
+                    <!-- Word by word: one word at a fixed spot, its pivot letter (red) always in the middle. -->
+                    <Grid x:Name="WordHost" MinHeight="48" Margin="0,0,0,4"
+                          Visibility="{Binding WordMode, Converter={StaticResource BoolToVis}}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <local:OutlinedTextBlock Grid.Column="0" NoWrap="True" Text="{Binding WordBefore}" HorizontalAlignment="Right"
+                                                 FontFamily="{Binding FontFamily}" FontSize="{Binding FontSize}" FontWeight="{Binding FontWeight}"
+                                                 Fill="{Binding TextBrush}" Stroke="{Binding OutlineBrush}" StrokeThickness="{Binding OutlineThickness}" />
+                        <local:OutlinedTextBlock Grid.Column="1" NoWrap="True" Margin="{Binding PivotMargin}" Text="{Binding WordPivot}"
+                                                 FontFamily="{Binding FontFamily}" FontSize="{Binding PivotFontSize}" FontWeight="Bold"
+                                                 Fill="{Binding PivotBrush}" Stroke="{Binding OutlineBrush}" StrokeThickness="{Binding OutlineThickness}" />
+                        <local:OutlinedTextBlock Grid.Column="2" NoWrap="True" Text="{Binding WordAfter}" HorizontalAlignment="Left"
+                                                 FontFamily="{Binding FontFamily}" FontSize="{Binding FontSize}" FontWeight="{Binding FontWeight}"
+                                                 Fill="{Binding TextBrush}" Stroke="{Binding OutlineBrush}" StrokeThickness="{Binding OutlineThickness}" />
+                    </Grid>
                     <!-- Committed lines and the in-progress (tentative) line, which becomes committed in place.
                          RevealDecorator animates lines in and out so the text scrolls instead of jumping. -->
                     <ItemsControl x:Name="LinesHost" ItemsSource="{Binding Lines}">
@@ -123,25 +141,6 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-
-                    <!-- Word by word: one word at a fixed spot, its pivot letter (red) always in the middle. -->
-                    <Grid x:Name="WordHost" MinHeight="48"
-                          Visibility="{Binding WordMode, Converter={StaticResource BoolToVis}}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <local:OutlinedTextBlock Grid.Column="0" NoWrap="True" Text="{Binding WordBefore}" HorizontalAlignment="Right"
-                                                 FontFamily="{Binding FontFamily}" FontSize="{Binding FontSize}" FontWeight="{Binding FontWeight}"
-                                                 Fill="{Binding TextBrush}" Stroke="{Binding OutlineBrush}" StrokeThickness="{Binding OutlineThickness}" />
-                        <local:OutlinedTextBlock Grid.Column="1" NoWrap="True" Margin="{Binding PivotMargin}" Text="{Binding WordPivot}"
-                                                 FontFamily="{Binding FontFamily}" FontSize="{Binding PivotFontSize}" FontWeight="Bold"
-                                                 Fill="{Binding PivotBrush}" Stroke="{Binding OutlineBrush}" StrokeThickness="{Binding OutlineThickness}" />
-                        <local:OutlinedTextBlock Grid.Column="2" NoWrap="True" Text="{Binding WordAfter}" HorizontalAlignment="Left"
-                                                 FontFamily="{Binding FontFamily}" FontSize="{Binding FontSize}" FontWeight="{Binding FontWeight}"
-                                                 Fill="{Binding TextBrush}" Stroke="{Binding OutlineBrush}" StrokeThickness="{Binding OutlineThickness}" />
-                    </Grid>
 
                     <!-- Edit-mode placeholder -->
                     <StackPanel Visibility="{Binding ShowPlaceholder, Converter={StaticResource BoolToVis}}">

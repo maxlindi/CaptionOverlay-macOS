@@ -241,10 +241,14 @@ Details are in the log folder.</value></data>
   <data name="Overlay_Behaviour" xml:space="preserve"><value>Behaviour</value></data>
   <data name="Overlay_LinesShown" xml:space="preserve"><value>Lines shown: {0:F0}</value></data>
   <data name="Overlay_FadeTimeout" xml:space="preserve"><value>Hide after {0:F0} s without speech (0 = never)</value></data>
-  <data name="Overlay_WordByWord" xml:space="preserve"><value>Fast reading: one word at a fixed spot</value></data>
+  <data name="Overlay_Mode" xml:space="preserve"><value>Display mode</value></data>
+  <data name="Overlay_ModeCaption" xml:space="preserve"><value>Caption (words are added until a sentence stands)</value></data>
+  <data name="Overlay_ModeFastReading" xml:space="preserve"><value>Fast Reading (one word at a fixed spot)</value></data>
+  <data name="Overlay_ModeCombined" xml:space="preserve"><value>Combined (Fast Reading on top, full sentence below)</value></data>
+  <data name="Overlay_ModeHint" xml:space="preserve"><value>Only the settings of the chosen mode are shown below.</value></data>
   <data name="Overlay_WordsPerMinute" xml:space="preserve"><value>Speed: {0:F0} words per minute (pauses at punctuation)</value></data>
   <data name="Overlay_WordGrouping" xml:space="preserve"><value>Show words that belong together at once (the house, a lot of, give up)</value></data>
-  <data name="Overlay_PivotSection" xml:space="preserve"><value>Fast reading: highlighted letter</value></data>
+  <data name="Overlay_PivotSection" xml:space="preserve"><value>Fast Reading</value></data>
   <data name="Overlay_PivotColor" xml:space="preserve"><value>Colour</value></data>
   <data name="Overlay_PivotSize" xml:space="preserve"><value>Size: {0:P0} of the text</value></data>
   <data name="Overlay_PivotSpacing" xml:space="preserve"><value>Space left and right: {0:F0} px</value></data>

@@ -237,10 +237,14 @@ Details stehen im Protokollordner.</value></data>
   <data name="Overlay_Behaviour" xml:space="preserve"><value>Verhalten</value></data>
   <data name="Overlay_LinesShown" xml:space="preserve"><value>Angezeigte Zeilen: {0:F0}</value></data>
   <data name="Overlay_FadeTimeout" xml:space="preserve"><value>Nach {0:F0} s ohne Sprache ausblenden (0 = nie)</value></data>
-  <data name="Overlay_WordByWord" xml:space="preserve"><value>Fast Reading: ein Wort an fester Stelle</value></data>
+  <data name="Overlay_Mode" xml:space="preserve"><value>Anzeigemodus</value></data>
+  <data name="Overlay_ModeCaption" xml:space="preserve"><value>Caption (Wörter werden zum Satz ergänzt)</value></data>
+  <data name="Overlay_ModeFastReading" xml:space="preserve"><value>Fast Reading (ein Wort an fester Stelle)</value></data>
+  <data name="Overlay_ModeCombined" xml:space="preserve"><value>Kombiniert (oben Fast Reading, unten der ganze Satz)</value></data>
+  <data name="Overlay_ModeHint" xml:space="preserve"><value>Unten werden nur die Einstellungen des gewählten Modus gezeigt.</value></data>
   <data name="Overlay_WordsPerMinute" xml:space="preserve"><value>Tempo: {0:F0} Wörter pro Minute (Atempausen an Satzzeichen)</value></data>
   <data name="Overlay_WordGrouping" xml:space="preserve"><value>Zusammengehörige Wörter auf einmal zeigen (der Hund, zum Beispiel, a lot of)</value></data>
-  <data name="Overlay_PivotSection" xml:space="preserve"><value>Fast Reading: markierter Buchstabe</value></data>
+  <data name="Overlay_PivotSection" xml:space="preserve"><value>Fast Reading</value></data>
   <data name="Overlay_PivotColor" xml:space="preserve"><value>Farbe</value></data>
   <data name="Overlay_PivotSize" xml:space="preserve"><value>Größe: {0:P0} des Textes</value></data>
   <data name="Overlay_PivotSpacing" xml:space="preserve"><value>Abstand links und rechts: {0:F0} px</value></data>

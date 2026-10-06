@@ -201,6 +201,18 @@ public sealed class ApiProviderSettings
     public string Model { get; set; } = "";
 }
 
+public enum OverlayMode
+{
+    /// <summary>Words are added line by line until a sentence stands (the original captions).</summary>
+    Caption,
+
+    /// <summary>One word (or a group of words that belong together) at a fixed spot, at reading pace.</summary>
+    FastReading,
+
+    /// <summary>Fast Reading on top, the running caption below to read back.</summary>
+    Combined,
+}
+
 public sealed class OverlaySettings
 {
     public string FontFamily { get; set; } = "Segoe UI";
@@ -230,8 +242,8 @@ public sealed class OverlaySettings
     /// <summary>Slide lines in and out instead of switching instantly (independent of the Windows animation setting).</summary>
     public bool AnimateLines { get; set; } = true;
 
-    /// <summary>Show one word at a time at a fixed spot (RSVP) instead of caption lines.</summary>
-    public bool WordByWord { get; set; } = true;
+    /// <summary>What the overlay shows: caption lines, Fast Reading (one word at a fixed spot) or both.</summary>
+    public OverlayMode Mode { get; set; } = OverlayMode.FastReading;
 
     /// <summary>Base speed of word-by-word display; punctuation and long words add pauses.</summary>
     public double WordsPerMinute { get; set; } = 250;

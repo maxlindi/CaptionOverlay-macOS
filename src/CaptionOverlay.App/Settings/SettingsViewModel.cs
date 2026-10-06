@@ -238,7 +238,14 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     [ObservableProperty] public partial double OverlayLinesShown { get; set; }
     [ObservableProperty] public partial double OverlayFadeTimeoutSec { get; set; }
     [ObservableProperty] public partial bool OverlayAnimateLines { get; set; }
-    [ObservableProperty] public partial bool OverlayWordByWord { get; set; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowCaptionSettings), nameof(ShowFastReadingSettings))]
+    public partial int OverlayModeIndex { get; set; }
+
+    public bool ShowCaptionSettings => OverlayModeIndex != (int)OverlayMode.FastReading;
+
+    public bool ShowFastReadingSettings => OverlayModeIndex != (int)OverlayMode.Caption;
+
     [ObservableProperty] public partial double OverlayWordsPerMinute { get; set; }
     [ObservableProperty] public partial bool OverlayWordGrouping { get; set; }
     [ObservableProperty] public partial string OverlayPivotColor { get; set; } = "";
@@ -339,7 +346,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         OverlayLinesShown = o.LinesShown;
         OverlayFadeTimeoutSec = o.FadeTimeoutSec;
         OverlayAnimateLines = o.AnimateLines;
-        OverlayWordByWord = o.WordByWord;
+        OverlayModeIndex = (int)o.Mode;
         OverlayWordsPerMinute = o.WordsPerMinute;
         OverlayWordGrouping = o.WordGrouping;
         OverlayPivotColor = o.PivotColor;
@@ -453,7 +460,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         o.LinesShown = (int)OverlayLinesShown;
         o.FadeTimeoutSec = OverlayFadeTimeoutSec;
         o.AnimateLines = OverlayAnimateLines;
-        o.WordByWord = OverlayWordByWord;
+        o.Mode = (OverlayMode)Math.Clamp(OverlayModeIndex, 0, 2);
         o.WordsPerMinute = OverlayWordsPerMinute;
         o.WordGrouping = OverlayWordGrouping;
         o.PivotColor = OverlayPivotColor;
@@ -669,7 +676,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         OverlayLinesShown = d.LinesShown;
         OverlayFadeTimeoutSec = d.FadeTimeoutSec;
         OverlayAnimateLines = d.AnimateLines;
-        OverlayWordByWord = d.WordByWord;
+        OverlayModeIndex = (int)d.Mode;
         OverlayWordsPerMinute = d.WordsPerMinute;
         OverlayWordGrouping = d.WordGrouping;
         OverlayPivotColor = d.PivotColor;
