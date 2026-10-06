@@ -4,6 +4,7 @@
         xmlns:l="clr-namespace:CaptionOverlay.App.Localization"
         xmlns:models="clr-namespace:CaptionOverlay.App.Models"
         xmlns:local="clr-namespace:CaptionOverlay.App.Settings"
+        xmlns:infra="clr-namespace:CaptionOverlay.App.Infrastructure"
         Title="{l:Loc Settings_Title}"
         Width="840" Height="720" MinWidth="660" MinHeight="500"
         WindowStartupLocation="CenterScreen"
@@ -263,76 +264,215 @@
             <!-- ───────────── Overlay ───────────── -->
             <TabItem Header="{l:Loc Tab_Overlay}" x:Name="OverlayTab">
                 <TabItem.Resources>
-                    <!-- One editor for the look of an overlay part; used for Caption and for Fast Reading (separate settings, same properties). -->
-                    <DataTemplate DataType="{x:Type local:OverlayStyleViewModel}">
-                        <StackPanel>
-                            <TextBlock Style="{StaticResource FieldLabel}" Text="{l:Loc Overlay_Font}" />
-                            <ComboBox ItemsSource="{Binding FontFamilies}" SelectedItem="{Binding FontFamily}" />
-                            <TextBlock Style="{StaticResource FieldLabel}" Text="{l:Loc Overlay_Size, Value={Binding FontSize}}" />
-                            <Slider Minimum="12" Maximum="160" Value="{Binding FontSize}" IsSnapToTickEnabled="True" TickFrequency="1" />
-                            <TextBlock Style="{StaticResource FieldLabel}" Text="{l:Loc Overlay_Weight, Value={Binding FontWeight}}" />
-                            <Slider Minimum="300" Maximum="900" Value="{Binding FontWeight}" IsSnapToTickEnabled="True" TickFrequency="100" />
-                            <TextBlock Style="{StaticResource FieldLabel}" Text="{l:Loc Overlay_TextColor}" />
-                            <local:ColorPicker Value="{Binding TextColor, Mode=TwoWay}" />
-                            <TextBlock Style="{StaticResource FieldLabel}" Text="{l:Loc Overlay_OutlineColor}" />
-                            <local:ColorPicker Value="{Binding OutlineColor, Mode=TwoWay}" />
-                            <TextBlock Style="{StaticResource FieldLabel}" Text="{l:Loc Overlay_OutlineThickness, Value={Binding OutlineThickness}}" />
-                            <Slider Minimum="0" Maximum="6" Value="{Binding OutlineThickness}" IsSnapToTickEnabled="True" TickFrequency="0.5" />
-                            <TextBlock Style="{StaticResource FieldLabel}" Text="{l:Loc Overlay_BackgroundColor}" />
-                            <local:ColorPicker Value="{Binding BackgroundColor, Mode=TwoWay}" />
-                            <TextBlock Style="{StaticResource FieldLabel}" Text="{l:Loc Overlay_Opacity, Value={Binding BackgroundOpacity}}" />
-                            <Slider Minimum="0" Maximum="1" Value="{Binding BackgroundOpacity}" SmallChange="0.05" LargeChange="0.1" />
-                        </StackPanel>
-                    </DataTemplate>
+                    <ResourceDictionary>
+                        <ResourceDictionary.MergedDictionaries>
+                            <ResourceDictionary Source="SettingsStyles.xaml" />
+                        </ResourceDictionary.MergedDictionaries>
+                        <infra:FontWeightNameConverter x:Key="WeightName" />
+
+                        <!-- The few settings everybody needs, for one overlay part (Caption or Fast Reading: separate settings, same properties). -->
+                        <DataTemplate x:Key="StyleBasicRows" DataType="{x:Type local:OverlayStyleViewModel}">
+                            <StackPanel>
+                                <local:SettingRow Title="{l:Loc Ov_Size}">
+                                    <DockPanel>
+                                        <TextBlock Style="{StaticResource ValueText}" Text="{l:Loc Ov_V_Pt, Value={Binding FontSize}}" />
+                                        <Slider Minimum="12" Maximum="160" Value="{Binding FontSize}" IsSnapToTickEnabled="True" TickFrequency="1" />
+                                    </DockPanel>
+                                </local:SettingRow>
+                                <local:SettingRow Title="{l:Loc Ov_TextColor}">
+                                    <local:ColorRow Value="{Binding TextColor, Mode=TwoWay}" />
+                                </local:SettingRow>
+                                <local:SettingRow Title="{l:Loc Ov_Background}">
+                                    <ToggleButton Style="{StaticResource Switch}" IsChecked="{Binding ShowBackground}" />
+                                </local:SettingRow>
+                            </StackPanel>
+                        </DataTemplate>
+
+                        <!-- The fine adjustment of the same part. -->
+                        <DataTemplate x:Key="StyleDetailRows" DataType="{x:Type local:OverlayStyleViewModel}">
+                            <StackPanel>
+                                <local:SettingRow Title="{l:Loc Ov_Font}">
+                                    <ComboBox ItemsSource="{Binding FontFamilies}" SelectedItem="{Binding FontFamily}" HorizontalAlignment="Right" MinWidth="220" />
+                                </local:SettingRow>
+                                <local:SettingRow Title="{l:Loc Ov_Weight}">
+                                    <DockPanel>
+                                        <TextBlock Style="{StaticResource ValueText}" Text="{Binding FontWeight, Converter={StaticResource WeightName}}" />
+                                        <Slider Minimum="300" Maximum="900" Value="{Binding FontWeight}" IsSnapToTickEnabled="True" TickFrequency="100" />
+                                    </DockPanel>
+                                </local:SettingRow>
+                                <local:SettingRow Title="{l:Loc Ov_Outline}">
+                                    <local:ColorRow Value="{Binding OutlineColor, Mode=TwoWay}" />
+                                </local:SettingRow>
+                                <local:SettingRow Title="{l:Loc Ov_OutlineWidth}">
+                                    <DockPanel>
+                                        <TextBlock Style="{StaticResource ValueText}" Text="{l:Loc Ov_V_Px1, Value={Binding OutlineThickness}}" />
+                                        <Slider Minimum="0" Maximum="6" Value="{Binding OutlineThickness}" IsSnapToTickEnabled="True" TickFrequency="0.5" />
+                                    </DockPanel>
+                                </local:SettingRow>
+                                <local:SettingRow Title="{l:Loc Ov_BackgroundColor}">
+                                    <local:ColorRow Value="{Binding BackgroundColor, Mode=TwoWay}" />
+                                </local:SettingRow>
+                                <local:SettingRow Title="{l:Loc Ov_Opacity}">
+                                    <DockPanel>
+                                        <TextBlock Style="{StaticResource ValueText}" Text="{l:Loc Ov_V_Pct, Value={Binding BackgroundOpacity}}" />
+                                        <Slider Minimum="0" Maximum="1" Value="{Binding BackgroundOpacity}" SmallChange="0.05" LargeChange="0.1" />
+                                    </DockPanel>
+                                </local:SettingRow>
+                            </StackPanel>
+                        </DataTemplate>
+
+                        <!-- Caption and Combined share the caption blocks, Fast Reading and Combined the Fast Reading blocks. -->
+                        <ControlTemplate x:Key="CaptionBasic" TargetType="ContentControl">
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel Margin="0,-1,0,0">
+                                    <ContentControl Content="{Binding CaptionStyle}" ContentTemplate="{StaticResource StyleBasicRows}" />
+                                    <local:SettingRow Title="{l:Loc Ov_Lines}">
+                                        <DockPanel>
+                                            <TextBlock Style="{StaticResource ValueText}" Text="{l:Loc Ov_V_Num, Value={Binding OverlayLinesShown}}" />
+                                            <Slider Minimum="1" Maximum="6" Value="{Binding OverlayLinesShown}" IsSnapToTickEnabled="True" TickFrequency="1" />
+                                        </DockPanel>
+                                    </local:SettingRow>
+                                </StackPanel>
+                            </Border>
+                        </ControlTemplate>
+                        <ControlTemplate x:Key="CaptionDetail" TargetType="ContentControl">
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel Margin="0,-1,0,0">
+                                    <ContentControl Content="{Binding CaptionStyle}" ContentTemplate="{StaticResource StyleDetailRows}" />
+                                    <local:SettingRow Title="{l:Loc Ov_Animate}" Subtitle="{l:Loc Ov_AnimateSub}">
+                                        <ToggleButton Style="{StaticResource Switch}" IsChecked="{Binding OverlayAnimateLines}" />
+                                    </local:SettingRow>
+                                </StackPanel>
+                            </Border>
+                        </ControlTemplate>
+                        <ControlTemplate x:Key="FastBasic" TargetType="ContentControl">
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel Margin="0,-1,0,0">
+                                    <ContentControl Content="{Binding FastStyle}" ContentTemplate="{StaticResource StyleBasicRows}" />
+                                    <local:SettingRow Title="{l:Loc Ov_Speed}">
+                                        <DockPanel>
+                                            <TextBlock Style="{StaticResource ValueText}" Text="{l:Loc Ov_V_Wpm, Value={Binding OverlayWordsPerMinute}}" />
+                                            <Slider Minimum="100" Maximum="500" Value="{Binding OverlayWordsPerMinute}" IsSnapToTickEnabled="True" TickFrequency="10" />
+                                        </DockPanel>
+                                    </local:SettingRow>
+                                    <local:SettingRow Title="{l:Loc Ov_Group}" Subtitle="{l:Loc Ov_GroupSub}">
+                                        <DockPanel>
+                                            <TextBlock Style="{StaticResource ValueText}" Text="{l:Loc Ov_V_Num, Value={Binding OverlayWordGroupSize}}" />
+                                            <Slider Minimum="1" Maximum="5" Value="{Binding OverlayWordGroupSize}" IsSnapToTickEnabled="True" TickFrequency="1" />
+                                        </DockPanel>
+                                    </local:SettingRow>
+                                </StackPanel>
+                            </Border>
+                        </ControlTemplate>
+                        <ControlTemplate x:Key="FastDetail" TargetType="ContentControl">
+                            <StackPanel>
+                                <Border Style="{StaticResource Card}">
+                                    <StackPanel Margin="0,-1,0,0">
+                                        <ContentControl Content="{Binding FastStyle}" ContentTemplate="{StaticResource StyleDetailRows}" />
+                                    </StackPanel>
+                                </Border>
+                                <TextBlock Style="{StaticResource GroupCaption}" Text="{l:Loc Ov_GroupPivot}" />
+                                <Border Style="{StaticResource Card}">
+                                    <StackPanel Margin="0,-1,0,0">
+                                        <local:SettingRow Title="{l:Loc Ov_PivotColor}">
+                                            <local:ColorRow Value="{Binding OverlayPivotColor, Mode=TwoWay}" />
+                                        </local:SettingRow>
+                                        <local:SettingRow Title="{l:Loc Ov_PivotSize}">
+                                            <DockPanel>
+                                                <TextBlock Style="{StaticResource ValueText}" Text="{l:Loc Ov_V_Pct, Value={Binding OverlayPivotScale}}" />
+                                                <Slider Minimum="0.8" Maximum="2" Value="{Binding OverlayPivotScale}" IsSnapToTickEnabled="True" TickFrequency="0.05" />
+                                            </DockPanel>
+                                        </local:SettingRow>
+                                        <local:SettingRow Title="{l:Loc Ov_PivotSpacing}">
+                                            <DockPanel>
+                                                <TextBlock Style="{StaticResource ValueText}" Text="{l:Loc Ov_V_Px, Value={Binding OverlayPivotSpacing}}" />
+                                                <Slider Minimum="-10" Maximum="30" Value="{Binding OverlayPivotSpacing}" IsSnapToTickEnabled="True" TickFrequency="1" />
+                                            </DockPanel>
+                                        </local:SettingRow>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </ControlTemplate>
+                    </ResourceDictionary>
                 </TabItem.Resources>
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="0,0,16,0">
-                        <StackPanel Orientation="Horizontal">
-                            <Button Content="{l:Loc Overlay_MoveResize}" Command="{Binding EditOverlayPositionCommand}" />
-                            <Button Content="{l:Loc Overlay_ResetStyle}" Command="{Binding ResetOverlayStyleCommand}" Margin="8,0,0,0" />
-                        </StackPanel>
-                        <TextBlock Style="{StaticResource SectionHeader}" Text="{l:Loc Overlay_Mode}" />
-                        <ComboBox SelectedIndex="{Binding OverlayModeIndex}">
-                            <ComboBoxItem Content="{l:Loc Overlay_ModeCaption}" />
-                            <ComboBoxItem Content="{l:Loc Overlay_ModeFastReading}" />
-                            <ComboBoxItem Content="{l:Loc Overlay_ModeCombined}" />
-                        </ComboBox>
-                        <TextBlock Style="{StaticResource Hint}" Text="{l:Loc Overlay_ModeHint}" />
 
-                        <!-- Caption (own look, independent of Fast Reading) -->
-                        <StackPanel Visibility="{Binding ShowCaptionSettings, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Style="{StaticResource SectionHeader}" Text="{l:Loc Overlay_SectionCaption}" />
-                            <ContentControl Content="{Binding CaptionStyle}" />
-                            <TextBlock Style="{StaticResource FieldLabel}" Text="{l:Loc Overlay_LinesShown, Value={Binding OverlayLinesShown}}" />
-                            <Slider Minimum="1" Maximum="6" Value="{Binding OverlayLinesShown}" IsSnapToTickEnabled="True" TickFrequency="1" />
-                            <CheckBox Content="{l:Loc Overlay_AnimateLines}" IsChecked="{Binding OverlayAnimateLines}" Margin="0,8,0,0" />
-                        </StackPanel>
-
-                        <!-- Fast Reading (own look, independent of the caption) -->
-                        <StackPanel Visibility="{Binding ShowFastReadingSettings, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Style="{StaticResource SectionHeader}" Text="{l:Loc Overlay_PivotSection}" />
-                            <ContentControl Content="{Binding FastStyle}" />
-                            <TextBlock Style="{StaticResource FieldLabel}" Text="{l:Loc Overlay_WordsPerMinute, Value={Binding OverlayWordsPerMinute}}" />
-                            <Slider Minimum="100" Maximum="500" Value="{Binding OverlayWordsPerMinute}" IsSnapToTickEnabled="True" TickFrequency="10" />
-                            <CheckBox Content="{l:Loc Overlay_WordGrouping}" IsChecked="{Binding OverlayWordGrouping}" Margin="0,8,0,0" />
-                            <TextBlock Style="{StaticResource FieldLabel}" Margin="0,12,0,0" FontWeight="SemiBold" Text="{l:Loc Overlay_PivotHeader}" />
-                            <TextBlock Style="{StaticResource FieldLabel}" Text="{l:Loc Overlay_PivotColor}" />
-                            <local:ColorPicker Value="{Binding OverlayPivotColor, Mode=TwoWay}" />
-                            <TextBlock Style="{StaticResource FieldLabel}" Text="{l:Loc Overlay_PivotSize, Value={Binding OverlayPivotScale}}" />
-                            <Slider Minimum="0.8" Maximum="2" Value="{Binding OverlayPivotScale}" IsSnapToTickEnabled="True" TickFrequency="0.05" />
-                            <TextBlock Style="{StaticResource FieldLabel}" Text="{l:Loc Overlay_PivotSpacing, Value={Binding OverlayPivotSpacing}}" />
-                            <Slider Minimum="-10" Maximum="30" Value="{Binding OverlayPivotSpacing}" IsSnapToTickEnabled="True" TickFrequency="1" />
-                        </StackPanel>
-
-                        <TextBlock Style="{StaticResource SectionHeader}" Text="{l:Loc Overlay_Behaviour}" />
-                        <TextBlock Style="{StaticResource FieldLabel}" Text="{l:Loc Overlay_FadeTimeout, Value={Binding OverlayFadeTimeoutSec}}" />
-                        <Slider Minimum="0" Maximum="60" Value="{Binding OverlayFadeTimeoutSec}" IsSnapToTickEnabled="True" TickFrequency="1" />
-                        <CheckBox Content="{l:Loc Overlay_ShowSoundTags}" IsChecked="{Binding OverlayShowSoundTags}" Margin="0,8,0,0" />
-                        <TextBlock Style="{StaticResource Hint}" Text="{l:Loc Overlay_ShowSoundTagsHint}" />
-                        <TextBlock Style="{StaticResource Hint}" Text="{l:Loc Overlay_FullscreenHint}" />
+                <!-- Top: mode switch and the live preview stay in view; below them only the settings of the chosen mode scroll. -->
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top">
+                        <ListBox Style="{StaticResource Segmented}" SelectedIndex="{Binding OverlayModeIndex}">
+                            <ListBoxItem Content="{l:Loc Overlay_TabCaption}" />
+                            <ListBoxItem Content="{l:Loc Overlay_TabFast}" />
+                            <ListBoxItem Content="{l:Loc Overlay_TabCombined}" />
+                        </ListBox>
+                        <local:OverlayPreview Margin="0,10,0,6" />
                     </StackPanel>
-                </ScrollViewer>
+
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="0,0,14,16" Grid.IsSharedSizeScope="True">
+                            <!-- Common settings -->
+                            <ContentControl Template="{StaticResource CaptionBasic}" Margin="0,10,0,0" Visibility="{Binding IsCaptionMode, Converter={StaticResource BoolToVis}}" />
+                            <ContentControl Template="{StaticResource FastBasic}" Margin="0,10,0,0" Visibility="{Binding IsFastMode, Converter={StaticResource BoolToVis}}" />
+                            <StackPanel Visibility="{Binding IsCombinedMode, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Style="{StaticResource GroupCaption}" Text="{l:Loc Ov_TopPart}" />
+                                <ContentControl Template="{StaticResource FastBasic}" />
+                                <TextBlock Style="{StaticResource GroupCaption}" Text="{l:Loc Ov_BottomPart}" />
+                                <ContentControl Template="{StaticResource CaptionBasic}" />
+                            </StackPanel>
+
+                            <ToggleButton HorizontalAlignment="Center" Margin="0,18,0,0" Padding="18,6" Focusable="False" IsChecked="{Binding ShowOverlayDetails}">
+                                <ToggleButton.Style>
+                                    <Style TargetType="ToggleButton">
+                                        <Setter Property="Content" Value="{l:Loc Ov_MoreSettings}" />
+                                        <Style.Triggers>
+                                            <Trigger Property="IsChecked" Value="True">
+                                                <Setter Property="Content" Value="{l:Loc Ov_LessSettings}" />
+                                            </Trigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </ToggleButton.Style>
+                            </ToggleButton>
+
+                            <!-- Details, only on request -->
+                            <StackPanel Visibility="{Binding ShowOverlayDetails, Converter={StaticResource BoolToVis}}">
+                                <StackPanel Visibility="{Binding IsCaptionMode, Converter={StaticResource BoolToVis}}">
+                                    <ContentControl Template="{StaticResource CaptionDetail}" Margin="0,10,0,0" />
+                                </StackPanel>
+                                <StackPanel Visibility="{Binding IsFastMode, Converter={StaticResource BoolToVis}}">
+                                    <ContentControl Template="{StaticResource FastDetail}" Margin="0,10,0,0" />
+                                </StackPanel>
+                                <StackPanel Visibility="{Binding IsCombinedMode, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Style="{StaticResource GroupCaption}" Text="{l:Loc Ov_TopPart}" />
+                                    <ContentControl Template="{StaticResource FastDetail}" />
+                                    <TextBlock Style="{StaticResource GroupCaption}" Margin="14,26,0,6" Text="{l:Loc Ov_BottomPart}" />
+                                    <ContentControl Template="{StaticResource CaptionDetail}" />
+                                </StackPanel>
+
+                                <TextBlock Style="{StaticResource GroupCaption}" Text="{l:Loc Ov_GroupBehaviour}" />
+                                <Border Style="{StaticResource Card}">
+                                    <StackPanel Margin="0,-1,0,0">
+                                        <local:SettingRow Title="{l:Loc Ov_Fade}" Subtitle="{l:Loc Ov_FadeSub}">
+                                            <DockPanel>
+                                                <TextBlock Style="{StaticResource ValueText}" Text="{l:Loc Ov_V_Sec, Value={Binding OverlayFadeTimeoutSec}}" />
+                                                <Slider Minimum="0" Maximum="60" Value="{Binding OverlayFadeTimeoutSec}" IsSnapToTickEnabled="True" TickFrequency="1" />
+                                            </DockPanel>
+                                        </local:SettingRow>
+                                        <local:SettingRow Title="{l:Loc Ov_Sounds}" Subtitle="{l:Loc Ov_SoundsSub}">
+                                            <ToggleButton Style="{StaticResource Switch}" IsChecked="{Binding OverlayShowSoundTags}" />
+                                        </local:SettingRow>
+                                    </StackPanel>
+                                </Border>
+                                <TextBlock Style="{StaticResource GroupFootnote}" Text="{l:Loc Overlay_FullscreenHint}" />
+                            </StackPanel>
+
+                            <StackPanel Orientation="Horizontal" Margin="0,20,0,0" HorizontalAlignment="Center">
+                                <Button Content="{l:Loc Overlay_MoveResize}" Command="{Binding EditOverlayPositionCommand}" />
+                                <Button Content="{l:Loc Overlay_ResetStyle}" Command="{Binding ResetOverlayStyleCommand}" Margin="8,0,0,0" />
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
             </TabItem>
+
             <!-- ───────────── Hotkeys ───────────── -->
             <TabItem Header="{l:Loc Tab_Hotkeys}" x:Name="HotkeysTab">
                 <StackPanel>

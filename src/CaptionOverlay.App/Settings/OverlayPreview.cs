@@ -1,0 +1,275 @@
+﻿using System.ComponentModel;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Threading;
+using CaptionOverlay.App.Overlay;
+using CaptionOverlay.Core.Settings;
+
+namespace CaptionOverlay.App.Settings;
+
+/// <summary>
+/// Live preview of the overlay in Settings: plays a sample text in the chosen display mode with the values currently
+/// set (before they are saved). It draws with the same building blocks and layout rules as the real overlay.
+/// DataContext: <see cref="SettingsViewModel"/>.
+/// </summary>
+public sealed class OverlayPreview : Border
+{
+    private const int PauseTicks = 4;
+
+    private readonly DispatcherTimer _timer = new();
+    private readonly Viewbox _fit = new() { Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 12, 16, 12) };
+    private string[][] _sentences = [];
+    private int _sentence;
+    private int _word = 1;
+    private int _pause;
+    private SettingsViewModel? _vm;
+
+    public OverlayPreview()
+    {
+        Height = 210;
+        CornerRadius = new CornerRadius(8);
+        ClipToBounds = true;
+        Background = Backdrop();
+        Child = _fit;
+        _timer.Tick += (_, _) => Tick();
+        Loaded += (_, _) => Attach();
+        Unloaded += (_, _) => Detach();
+        IsVisibleChanged += (_, _) => UpdateTimer();
+    }
+
+    private static Brush Backdrop()
+    {
+        // A dim "video" backdrop with a bright patch, so transparent and semi-transparent text backgrounds are visible.
+        var sky = new LinearGradientBrush(Color.FromRgb(0x1E, 0x2A, 0x44), Color.FromRgb(0x3D, 0x5A, 0x6C), 45);
+        var light = new RadialGradientBrush(Color.FromArgb(0x90, 0xFF, 0xE0, 0x9A), Colors.Transparent)
+        {
+            Center = new Point(0.78, 0.3),
+            GradientOrigin = new Point(0.78, 0.3),
+            RadiusX = 0.4,
+            RadiusY = 0.6,
+        };
+        var group = new DrawingBrush(new DrawingGroup
+        {
+            Children =
+            {
+                new GeometryDrawing(sky, null, new RectangleGeometry(new Rect(0, 0, 1, 1))),
+                new GeometryDrawing(light, null, new RectangleGeometry(new Rect(0, 0, 1, 1))),
+            },
+        }) { Stretch = Stretch.Fill };
+        group.Freeze();
+        return group;
+    }
+
+    private void Attach()
+    {
+        Detach();
+        _vm = DataContext as SettingsViewModel;
+        if (_vm is not null)
+        {
+            _vm.PropertyChanged += OnViewModelChanged;
+        }
+        LoadSentences();
+        _sentence = 0;
+        _word = _sentences.Length > 0 && _vm is not null ? Groups()[0].End : 1;
+        UpdateTimer();
+        Rebuild();
+    }
+
+    private void Detach()
+    {
+        if (_vm is not null)
+        {
+            _vm.PropertyChanged -= OnViewModelChanged;
+            _vm = null;
+        }
+        _timer.Stop();
+    }
+
+    private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is not null && e.PropertyName.StartsWith("Overlay", StringComparison.Ordinal))
+        {
+            UpdateTimer();
+            Rebuild();
+        }
+    }
+
+    /// <summary>The sample text is a localized resource: sentences separated by '|'.</summary>
+    private void LoadSentences() =>
+        _sentences = [.. Loc.Get("Overlay_PreviewText").Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(s => s.Split(' ', StringSplitOptions.RemoveEmptyEntries))];
+
+    /// <summary>The current sentence split into the groups of words shown together (same rule as the overlay).</summary>
+    private List<(int Start, int End)> Groups()
+    {
+        string[] words = _sentences[_sentence];
+        int size = (int)(_vm?.OverlayWordGroupSize ?? 1);
+        var groups = new List<(int, int)>();
+        for (int i = 0; i < words.Length; )
+        {
+            int j = i + 1;
+            string chunk = words[i];
+            while (size > 1 && j < words.Length && WordGrouping.ShouldBind(chunk, words[j], size))
+            {
+                chunk += " " + words[j];
+                j++;
+            }
+            groups.Add((i, j));
+            i = j;
+        }
+        return groups;
+    }
+
+    private bool WordMode => _vm?.OverlayModeIndex != (int)OverlayMode.Caption;
+
+    private void UpdateTimer()
+    {
+        if (_vm is null || !IsVisible)
+        {
+            _timer.Stop();
+            return;
+        }
+        // Fast Reading plays at the chosen speed; the plain caption just builds up at a calm pace.
+        double ms = WordMode ? 60000 / Math.Clamp(_vm.OverlayWordsPerMinute, 100, 500) : 420;
+        _timer.Interval = TimeSpan.FromMilliseconds(ms);
+        _timer.Start();
+    }
+
+    private void Tick()
+    {
+        if (_sentences.Length == 0)
+        {
+            return;
+        }
+        if (_pause > 0)
+        {
+            // Sentence finished: it stays for a moment, then the next one starts below it.
+            if (--_pause > 0)
+            {
+                return;
+            }
+            _sentence = (_sentence + 1) % _sentences.Length;
+            _word = Groups()[0].End;
+        }
+        else if (_word < _sentences[_sentence].Length)
+        {
+            _word = Groups().First(g => g.End > _word).End;
+        }
+        else
+        {
+            _pause = PauseTicks;
+            return;
+        }
+        Rebuild();
+    }
+
+    private void Rebuild()
+    {
+        if (_vm is null || _sentences.Length == 0)
+        {
+            return;
+        }
+        var mode = (OverlayMode)Math.Clamp(_vm.OverlayModeIndex, 0, 2);
+        if (mode == OverlayMode.Caption)
+        {
+            // Caption only: the running text fills the preview from the top left, as it flows in the real overlay.
+            var box = BuildCaptionBox();
+            box.Margin = new Thickness(12);
+            Child = box;
+            return;
+        }
+        var stack = new StackPanel { Width = 900, HorizontalAlignment = HorizontalAlignment.Center };
+        stack.Children.Add(BuildWordBox());
+        if (mode == OverlayMode.Combined)
+        {
+            stack.Children.Add(BuildCaptionBox());
+        }
+        _fit.Child = stack;
+        Child = _fit;
+    }
+
+    private Border BuildWordBox()
+    {
+        var st = _vm!.FastStyle;
+        string[] words = _sentences[_sentence];
+        var group = Groups().First(g => g.End > Math.Clamp(_word - 1, 0, words.Length - 1));
+        string shown = string.Join(' ', words[group.Start..group.End]);
+        var (before, pivot, after) = PivotLayout.Split(shown);
+
+        var family = new FontFamily(st.FontFamily);
+        var weight = FontWeight.FromOpenTypeWeight(Math.Clamp((int)st.FontWeight, 100, 950));
+        var fill = OverlayViewModel.ParseBrush(st.TextColor, Colors.White);
+        var stroke = OverlayViewModel.ParseBrush(st.OutlineColor, Colors.Black);
+        double pivotSize = PivotLayout.FontSize(st.FontSize, _vm.OverlayPivotScale);
+
+        var grid = new Grid { MinHeight = PivotLayout.RowMinHeight(st.FontSize, pivotSize, st.OutlineThickness) };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        OutlinedTextBlock Part(string text, double size, FontWeight w, Brush f, int column, HorizontalAlignment h)
+        {
+            var block = new OutlinedTextBlock
+            {
+                NoWrap = true, Text = text, FontFamily = family, FontSize = size, FontWeight = w, Fill = f, Stroke = stroke,
+                StrokeThickness = st.OutlineThickness, VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = h,
+            };
+            Grid.SetColumn(block, column);
+            return block;
+        }
+        var mid = Part(pivot, pivotSize, FontWeights.Bold, OverlayViewModel.ParseBrush(_vm.OverlayPivotColor, Color.FromRgb(0xFF, 0x5A, 0x4D)), 1, HorizontalAlignment.Stretch);
+        mid.Margin = PivotLayout.Margin(st.FontSize, pivotSize, _vm.OverlayPivotSpacing, st.OutlineThickness);
+        grid.Children.Add(Part(before, st.FontSize, weight, fill, 0, HorizontalAlignment.Right));
+        grid.Children.Add(mid);
+        grid.Children.Add(Part(after, st.FontSize, weight, fill, 2, HorizontalAlignment.Left));
+
+        return new Border
+        {
+            CornerRadius = new CornerRadius(10),
+            Padding = new Thickness(18, 8, 18, 8),
+            Background = OverlayViewModel.BackgroundBrushOf(st.BackgroundColor, st.BackgroundOpacity),
+            Child = grid,
+        };
+    }
+
+    private Border BuildCaptionBox()
+    {
+        var st = _vm!.CaptionStyle;
+        int lines = Math.Max(1, (int)_vm.OverlayLinesShown);
+
+        // The finished sentences before the current one, then the current one as far as it is spoken (in progress: italic, dimmed).
+        var rows = new List<(string Text, bool Tentative)>();
+        for (int back = lines - 1; back >= 1; back--)
+        {
+            int i = ((_sentence - back) % _sentences.Length + _sentences.Length) % _sentences.Length;
+            rows.Add((string.Join(' ', _sentences[i]), false));
+        }
+        rows.Add((string.Join(' ', _sentences[_sentence].Take(_word)), _word < _sentences[_sentence].Length));
+
+        var panel = new StackPanel();
+        foreach (var (text, tentative) in rows)
+        {
+            panel.Children.Add(new OutlinedTextBlock
+            {
+                Text = text,
+                FontFamily = new FontFamily(st.FontFamily),
+                FontSize = st.FontSize,
+                FontWeight = FontWeight.FromOpenTypeWeight(Math.Clamp((int)st.FontWeight, 100, 950)),
+                TextAlignment = TextAlignment.Left,
+                FontStyle = tentative ? FontStyles.Italic : FontStyles.Normal,
+                Opacity = tentative ? 0.72 : 1,
+                Fill = OverlayViewModel.ParseBrush(st.TextColor, Colors.White),
+                Stroke = OverlayViewModel.ParseBrush(st.OutlineColor, Colors.Black),
+                StrokeThickness = st.OutlineThickness,
+            });
+        }
+        return new Border
+        {
+            CornerRadius = new CornerRadius(10),
+            Padding = new Thickness(18, 8, 18, 8),
+            Margin = new Thickness(0, 4, 0, 0),
+            Background = OverlayViewModel.BackgroundBrushOf(st.BackgroundColor, st.BackgroundOpacity),
+            Child = panel,
+        };
+    }
+}

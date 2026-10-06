@@ -116,16 +116,12 @@ public sealed partial class OverlayViewModel : ObservableObject
 
     public Brush PivotBrush { get; private set; } = Brushes.OrangeRed;
 
-    /// <summary>
-    /// Space around the pivot letter. Every outlined block pads its text by the outline thickness on both sides, which
-    /// would leave a gap between the parts of a word: the margin takes that back, so 0 means the letters touch normally.
-    /// The bottom margin lines the baseline of a larger or smaller pivot letter up with the rest (descent about 25 %).
-    /// </summary>
+    /// <summary>Space around the pivot letter, see <see cref="PivotLayout.Margin"/>.</summary>
     public Thickness PivotMargin { get; private set; }
 
-    public double PivotFontSize => FrFontSize * Math.Clamp(_settings.PivotScale <= 0 ? 1 : _settings.PivotScale, 0.5, 3);
+    public double PivotFontSize => PivotLayout.FontSize(FrFontSize, _settings.PivotScale);
 
-    public double WordRowMinHeight => Math.Max(FrFontSize, PivotFontSize) * 1.4 + 2 * FrOutlineThickness;
+    public double WordRowMinHeight => PivotLayout.RowMinHeight(FrFontSize, PivotFontSize, FrOutlineThickness);
 
     /// <summary>Font size that decides how much room the overlay window keeps above its content.</summary>
     public double SpareFontSize => ShowLines ? FontSize : FrFontSize;
@@ -175,8 +171,7 @@ public sealed partial class OverlayViewModel : ObservableObject
         FrOutlineThickness = fr.OutlineThickness;
         FrBackgroundBrush = BackgroundBrushOf(fr.BackgroundColor, fr.BackgroundOpacity);
         PivotBrush = ParseBrush(s.PivotColor, Color.FromRgb(0xFF, 0x5A, 0x4D));
-        double gap = Math.Clamp(s.PivotSpacing, -20, 60) - 2 * FrOutlineThickness;
-        PivotMargin = new Thickness(gap, 0, gap, 0.25 * (FrFontSize - PivotFontSize));
+        PivotMargin = PivotLayout.Margin(FrFontSize, PivotFontSize, s.PivotSpacing, FrOutlineThickness);
         foreach (string name in new[]
         {
             nameof(FrFontFamily), nameof(FrFontSize), nameof(FrFontWeight), nameof(FrTextBrush), nameof(FrOutlineBrush),
@@ -364,10 +359,10 @@ public sealed partial class OverlayViewModel : ObservableObject
         }
         string word = _wordQueue.Dequeue();
         double delay = WordDelayMs(word, _wordQueue.Count, _settings.WordsPerMinute);
-        if (_settings.WordGrouping)
+        if (_settings.WordGroupSize > 1)
         {
             // Words that belong together are read in one glance ("a lot of", "der Hund", "give up"); never across punctuation.
-            while (_wordQueue.Count > 0 && WordGrouping.ShouldBind(word, _wordQueue.Peek()))
+            while (_wordQueue.Count > 0 && WordGrouping.ShouldBind(word, _wordQueue.Peek(), _settings.WordGroupSize))
             {
                 string next = _wordQueue.Dequeue();
                 delay += WordDelayMs(next, _wordQueue.Count, _settings.WordsPerMinute) * 0.6;
@@ -410,43 +405,7 @@ public sealed partial class OverlayViewModel : ObservableObject
 
     private void SetWord(string word)
     {
-        if (word.Length == 0)
-        {
-            WordBefore = WordPivot = WordAfter = "";
-        }
-        else
-        {
-            // A group ("of the house") puts the pivot in its longest word, the one the eye should rest on.
-            int tokenStart = 0;
-            for (int pos = 0, best = -1; pos <= word.Length; )
-            {
-                int end = word.IndexOf(' ', pos);
-                if (end < 0)
-                {
-                    end = word.Length;
-                }
-                int letters = word[pos..end].Count(char.IsLetterOrDigit);
-                if (letters > best)
-                {
-                    best = letters;
-                    tokenStart = pos;
-                }
-                pos = end + 1;
-            }
-            int tokenEnd = word.IndexOf(' ', tokenStart);
-            string token = tokenEnd < 0 ? word[tokenStart..] : word[tokenStart..tokenEnd];
-            int firstLetter = 0;
-            while (firstLetter < token.Length - 1 && !char.IsLetterOrDigit(token[firstLetter]))
-            {
-                firstLetter++;
-            }
-            int core = token.Count(char.IsLetterOrDigit);
-            int pivotInCore = core <= 1 ? 0 : core <= 5 ? 1 : core <= 9 ? 2 : core <= 13 ? 3 : 4;
-            int pivot = tokenStart + firstLetter + Math.Min(pivotInCore, Math.Max(0, token.Length - 1 - firstLetter));
-            WordBefore = word[..pivot];
-            WordPivot = word[pivot].ToString();
-            WordAfter = word[(pivot + 1)..];
-        }
+        (WordBefore, WordPivot, WordAfter) = PivotLayout.Split(word);
         OnPropertyChanged(nameof(HasContent));
         OnPropertyChanged(nameof(ShowPanel));
     }
@@ -568,7 +527,7 @@ public sealed partial class OverlayViewModel : ObservableObject
         }
     });
 
-    private static Brush BackgroundBrushOf(string color, double opacity)
+    internal static Brush BackgroundBrushOf(string color, double opacity)
     {
         var c = ParseBrush(color, Colors.Black).Color;
         c.A = (byte)Math.Round(Math.Clamp(opacity, 0, 1) * 255);
@@ -595,7 +554,7 @@ public sealed partial class OverlayViewModel : ObservableObject
         }
     }
 
-    private static SolidColorBrush ParseBrush(string? text, Color fallback)
+    internal static SolidColorBrush ParseBrush(string? text, Color fallback)
     {
         Color color;
         try

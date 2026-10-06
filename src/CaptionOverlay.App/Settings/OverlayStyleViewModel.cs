@@ -1,4 +1,4 @@
-using CaptionOverlay.Core.Settings;
+﻿using CaptionOverlay.Core.Settings;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CaptionOverlay.App.Settings;
@@ -17,6 +17,31 @@ public sealed partial class OverlayStyleViewModel : ObservableObject
     [ObservableProperty] public partial double OutlineThickness { get; set; }
     [ObservableProperty] public partial string BackgroundColor { get; set; } = "";
     [ObservableProperty] public partial double BackgroundOpacity { get; set; }
+
+    private double _lastOpacity = 0.7;
+
+    /// <summary>Simple on/off for the background: off sets the opacity to 0, on brings back the last opacity.</summary>
+    public bool ShowBackground
+    {
+        get => BackgroundOpacity > 0.001;
+        set
+        {
+            if (value == ShowBackground)
+            {
+                return;
+            }
+            BackgroundOpacity = value ? _lastOpacity : 0;
+        }
+    }
+
+    partial void OnBackgroundOpacityChanged(double value)
+    {
+        if (value > 0.001)
+        {
+            _lastOpacity = value;
+        }
+        OnPropertyChanged(nameof(ShowBackground));
+    }
 
     /// <summary>Font names for the font drop-down (shared list, set by the settings view model).</summary>
     public IReadOnlyList<string> FontFamilies { get; init; } = [];

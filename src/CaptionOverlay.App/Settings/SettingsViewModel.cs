@@ -235,19 +235,24 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     public OverlayStyleViewModel CaptionStyle { get; }
 
     public OverlayStyleViewModel FastStyle { get; }
+    /// <summary>The Overlay tab shows the few common settings; this opens the detailed ones (not saved).</summary>
+    [ObservableProperty] public partial bool ShowOverlayDetails { get; set; }
     [ObservableProperty] public partial double OverlayLinesShown { get; set; }
     [ObservableProperty] public partial double OverlayFadeTimeoutSec { get; set; }
     [ObservableProperty] public partial bool OverlayAnimateLines { get; set; }
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowCaptionSettings), nameof(ShowFastReadingSettings))]
+    [NotifyPropertyChangedFor(nameof(IsCaptionMode), nameof(IsFastMode), nameof(IsCombinedMode))]
     public partial int OverlayModeIndex { get; set; }
 
-    public bool ShowCaptionSettings => OverlayModeIndex != (int)OverlayMode.FastReading;
+    /// <summary>Each display mode has its own page in the Overlay tab.</summary>
+    public bool IsCaptionMode => OverlayModeIndex == (int)OverlayMode.Caption;
 
-    public bool ShowFastReadingSettings => OverlayModeIndex != (int)OverlayMode.Caption;
+    public bool IsFastMode => OverlayModeIndex == (int)OverlayMode.FastReading;
+
+    public bool IsCombinedMode => OverlayModeIndex == (int)OverlayMode.Combined;
 
     [ObservableProperty] public partial double OverlayWordsPerMinute { get; set; }
-    [ObservableProperty] public partial bool OverlayWordGrouping { get; set; }
+    [ObservableProperty] public partial double OverlayWordGroupSize { get; set; }
     [ObservableProperty] public partial string OverlayPivotColor { get; set; } = "";
     [ObservableProperty] public partial double OverlayPivotScale { get; set; }
     [ObservableProperty] public partial double OverlayPivotSpacing { get; set; }
@@ -342,7 +347,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         OverlayAnimateLines = o.AnimateLines;
         OverlayModeIndex = (int)o.Mode;
         OverlayWordsPerMinute = o.WordsPerMinute;
-        OverlayWordGrouping = o.WordGrouping;
+        OverlayWordGroupSize = o.WordGroupSize;
         OverlayPivotColor = o.PivotColor;
         OverlayPivotScale = o.PivotScale;
         OverlayPivotSpacing = o.PivotSpacing;
@@ -450,7 +455,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         o.AnimateLines = OverlayAnimateLines;
         o.Mode = (OverlayMode)Math.Clamp(OverlayModeIndex, 0, 2);
         o.WordsPerMinute = OverlayWordsPerMinute;
-        o.WordGrouping = OverlayWordGrouping;
+        o.WordGroupSize = (int)OverlayWordGroupSize;
         o.PivotColor = OverlayPivotColor;
         o.PivotScale = OverlayPivotScale;
         o.PivotSpacing = OverlayPivotSpacing;
@@ -660,7 +665,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         OverlayAnimateLines = d.AnimateLines;
         OverlayModeIndex = (int)d.Mode;
         OverlayWordsPerMinute = d.WordsPerMinute;
-        OverlayWordGrouping = d.WordGrouping;
+        OverlayWordGroupSize = d.WordGroupSize;
         OverlayPivotColor = d.PivotColor;
         OverlayPivotScale = d.PivotScale;
         OverlayPivotSpacing = d.PivotSpacing;

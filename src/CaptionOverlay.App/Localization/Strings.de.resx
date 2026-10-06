@@ -346,4 +346,60 @@ Details stehen im Protokollordner.</value></data>
   <data name="Color_Blue" xml:space="preserve"><value>Blau</value></data>
   <data name="Color_Cyan" xml:space="preserve"><value>Türkis</value></data>
   <data name="Color_Green" xml:space="preserve"><value>Grün</value></data>
+  <data name="Overlay_TabCaption" xml:space="preserve"><value>Caption</value></data>
+  <data name="Overlay_TabFast" xml:space="preserve"><value>Fast Reading</value></data>
+  <data name="Overlay_TabCombined" xml:space="preserve"><value>Kombiniert</value></data>
+  <data name="Overlay_DescCaption" xml:space="preserve"><value>Wörter werden Zeile für Zeile zum Satz ergänzt. Diese Einstellungen gelten nur für diesen Modus.</value></data>
+  <data name="Overlay_DescFast" xml:space="preserve"><value>Ein Wort an fester Stelle, der markierte Buchstabe immer in der Mitte. Diese Einstellungen gelten nur für diesen Modus.</value></data>
+  <data name="Overlay_DescCombined" xml:space="preserve"><value>Oben Fast Reading, darunter der laufende Satz zum Nachlesen. Beide Teile behalten ihr eigenes Aussehen.</value></data>
+  <data name="Overlay_PreviewText" xml:space="preserve"><value>Guten Abend und herzlich willkommen zur Sendung.|Heute sprechen wir über das Wetter in den Bergen.|Am Wochenende wird es sonnig und mild.|Vielen Dank fürs Zuschauen und bis bald.</value></data>
+  <data name="Color_Change" xml:space="preserve"><value>Farbe ändern</value></data>
+  <data name="Ov_GroupFont" xml:space="preserve"><value>Schrift</value></data>
+  <data name="Ov_Font" xml:space="preserve"><value>Schriftart</value></data>
+  <data name="Ov_Size" xml:space="preserve"><value>Größe</value></data>
+  <data name="Ov_Weight" xml:space="preserve"><value>Stärke</value></data>
+  <data name="Ov_GroupColors" xml:space="preserve"><value>Farben</value></data>
+  <data name="Ov_Text" xml:space="preserve"><value>Text</value></data>
+  <data name="Ov_Outline" xml:space="preserve"><value>Kontur</value></data>
+  <data name="Ov_Background" xml:space="preserve"><value>Hintergrund</value></data>
+  <data name="Ov_GroupBox" xml:space="preserve"><value>Kontur und Hintergrund</value></data>
+  <data name="Ov_OutlineWidth" xml:space="preserve"><value>Konturstärke</value></data>
+  <data name="Ov_Opacity" xml:space="preserve"><value>Hintergrund-Deckkraft</value></data>
+  <data name="Ov_GroupLines" xml:space="preserve"><value>Zeilen</value></data>
+  <data name="Ov_Lines" xml:space="preserve"><value>Angezeigte Zeilen</value></data>
+  <data name="Ov_Animate" xml:space="preserve"><value>Zeilen animieren</value></data>
+  <data name="Ov_AnimateSub" xml:space="preserve"><value>Neue Zeilen gleiten ein, alte scrollen hinaus.</value></data>
+  <data name="Ov_GroupSpeed" xml:space="preserve"><value>Lesen</value></data>
+  <data name="Ov_Speed" xml:space="preserve"><value>Tempo</value></data>
+  <data name="Ov_SpeedSub" xml:space="preserve"><value>Kurze Pausen an Satzzeichen.</value></data>
+  <data name="Ov_Group" xml:space="preserve"><value>Wörter gleichzeitig</value></data>
+  <data name="Ov_GroupSub" xml:space="preserve"><value>Zusammengehörige Wörter erscheinen gemeinsam, bis zu dieser Anzahl. 1 = immer einzeln.</value></data>
+  <data name="Ov_GroupPivot" xml:space="preserve"><value>Markierter Buchstabe</value></data>
+  <data name="Ov_PivotColor" xml:space="preserve"><value>Farbe</value></data>
+  <data name="Ov_PivotSize" xml:space="preserve"><value>Größe</value></data>
+  <data name="Ov_PivotSpacing" xml:space="preserve"><value>Abstand</value></data>
+  <data name="Ov_GroupBehaviour" xml:space="preserve"><value>Verhalten</value></data>
+  <data name="Ov_Fade" xml:space="preserve"><value>Ausblenden nach</value></data>
+  <data name="Ov_FadeSub" xml:space="preserve"><value>Ohne Sprache. 0 = nie.</value></data>
+  <data name="Ov_Sounds" xml:space="preserve"><value>Geräusche anzeigen</value></data>
+  <data name="Ov_SoundsSub" xml:space="preserve"><value>[Musik], (Applaus), ♪ - hilft Gehörlosen und Schwerhörigen.</value></data>
+  <data name="Ov_TopPart" xml:space="preserve"><value>Oben: Fast Reading</value></data>
+  <data name="Ov_BottomPart" xml:space="preserve"><value>Unten: Caption</value></data>
+  <data name="Ov_V_Pt" xml:space="preserve"><value>{0:F0} pt</value></data>
+  <data name="Ov_V_Px" xml:space="preserve"><value>{0:F0} px</value></data>
+  <data name="Ov_V_Px1" xml:space="preserve"><value>{0:F1} px</value></data>
+  <data name="Ov_V_Pct" xml:space="preserve"><value>{0:P0}</value></data>
+  <data name="Ov_V_Wpm" xml:space="preserve"><value>{0:F0} Wörter/Min</value></data>
+  <data name="Ov_V_Sec" xml:space="preserve"><value>{0:F0} s</value></data>
+  <data name="Ov_V_Num" xml:space="preserve"><value>{0:F0}</value></data>
+  <data name="Ov_Weight_Light" xml:space="preserve"><value>Leicht</value></data>
+  <data name="Ov_Weight_Regular" xml:space="preserve"><value>Normal</value></data>
+  <data name="Ov_Weight_Medium" xml:space="preserve"><value>Mittel</value></data>
+  <data name="Ov_Weight_Semibold" xml:space="preserve"><value>Halbfett</value></data>
+  <data name="Ov_Weight_Bold" xml:space="preserve"><value>Fett</value></data>
+  <data name="Ov_Weight_Heavy" xml:space="preserve"><value>Extra fett</value></data>
+  <data name="Ov_MoreSettings" xml:space="preserve"><value>Weitere Einstellungen</value></data>
+  <data name="Ov_LessSettings" xml:space="preserve"><value>Weniger Einstellungen</value></data>
+  <data name="Ov_TextColor" xml:space="preserve"><value>Textfarbe</value></data>
+  <data name="Ov_BackgroundColor" xml:space="preserve"><value>Hintergrundfarbe</value></data>
 </root>

@@ -7,8 +7,8 @@ namespace CaptionOverlay.App.Overlay;
 /// </summary>
 internal static class WordGrouping
 {
-    public const int MaxWords = 3;
-    public const int MaxChars = 18;
+    /// <summary>Characters per word that a group may take up (3 words = 18 characters).</summary>
+    private const int CharsPerWord = 6;
 
     private static readonly HashSet<string> BindsForward = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -42,10 +42,10 @@ internal static class WordGrouping
         "vielleicht nicht", "ein paar", "zu tun", "um zu", "so dass", "sehr gut", "heute morgen", "im moment", "vor allem", "nach hause",
     };
 
-    /// <summary>True if <paramref name="next"/> should be shown together with the chunk so far.</summary>
-    public static bool ShouldBind(string chunk, string next)
+    /// <summary>True if <paramref name="next"/> should be shown together with the chunk so far (a chunk has at most <paramref name="maxWords"/> words).</summary>
+    public static bool ShouldBind(string chunk, string next, int maxWords)
     {
-        if (chunk.Split(' ').Length >= MaxWords || chunk.Length + 1 + next.Length > MaxChars)
+        if (chunk.Split(' ').Length >= maxWords || chunk.Length + 1 + next.Length > maxWords * CharsPerWord)
         {
             return false;
         }

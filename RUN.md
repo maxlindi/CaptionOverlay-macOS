@@ -4,7 +4,7 @@ Live-Untertitel für alles, was der PC abspielt (Whisper, lokal). Quelle: github
 ## Anpassung (ki-machine)
 Neuer Anzeigemodus **Fast Reading** (RSVP, Wort für Wort): ein Wort an fester Stelle, roter Ankerbuchstabe in der Mitte,
 Tempo 250 Wörter/min (Settings > Overlay), Pausen an Komma/Punkt, längere Wörter länger, holt auf wenn die Warteschlange voll ist.
-Modus wählen: Settings > Overlay > Anzeigemodus (Caption / Fast Reading / Kombiniert: oben Fast Reading, unten ganzer Satz). Code: `src/CaptionOverlay.App/Overlay/OverlayViewModel.cs` (Abschnitt "Word by word"), `OverlayWindow.xaml` (WordHost).
+Settings > Overlay: oben Moduswahl (Caption / Fast Reading / Kombiniert), darunter eine Live-Vorschau (`Settings/OverlayPreview.cs`), darunter nur die Einstellungen des gewählten Modus. Kombiniert: oben Fast Reading, unten ganzer Satz. Code: `src/CaptionOverlay.App/Overlay/OverlayViewModel.cs` (Abschnitt "Word by word"), `OverlayWindow.xaml` (WordHost).
 
 ## Start (angepasste Version)
     C:\ki-machine\tools\CaptionOverlay\src\CaptionOverlay.App\bin\Debug\net10.0-windows\win-x64\CaptionOverlay.exe

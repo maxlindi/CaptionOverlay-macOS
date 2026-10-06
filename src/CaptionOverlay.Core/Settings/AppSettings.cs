@@ -40,6 +40,14 @@ public sealed class AppSettings
         Transcripts ??= defaults.Transcripts;
         General ??= defaults.General;
 
+        if (!Overlay.WordGrouping)
+        {
+            // Older settings only knew on/off: off means single words.
+            Overlay.WordGroupSize = 1;
+            Overlay.WordGrouping = true;
+        }
+        Overlay.WordGroupSize = Math.Clamp(Overlay.WordGroupSize, 1, 5);
+
         if (Audio.SpeechThreshold is < 0.1f or > 0.95f)
         {
             Audio.SpeechThreshold = defaults.Audio.SpeechThreshold;
@@ -284,6 +292,9 @@ public sealed class OverlaySettings : OverlayTextStyle
 
     /// <summary>Show short words (the, of, der, und …) together with the next word, so they are read in one glance.</summary>
     public bool WordGrouping { get; set; } = true;
+
+    /// <summary>How many words may be shown together at most (1 = always single words). Replaces the on/off setting above.</summary>
+    public int WordGroupSize { get; set; } = 3;
 
     /// <summary>Colour of the highlighted pivot letter in word-by-word mode.</summary>
     public string PivotColor { get; set; } = "#FFFF5A4D";
