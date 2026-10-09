@@ -201,10 +201,16 @@ public sealed class OverlayPreview : Border
             return;
         }
         var stack = new StackPanel { Width = 900, HorizontalAlignment = HorizontalAlignment.Center };
-        stack.Children.Add(BuildWordBox());
         if (mode == OverlayMode.Combined)
         {
-            stack.Children.Add(BuildCaptionBox());
+            // Fast Reading inside the caption: the word being read is marked in the sentence.
+            var box = BuildCaptionBox(inline: true);
+            box.Margin = new Thickness(0);
+            stack.Children.Add(box);
+        }
+        else
+        {
+            stack.Children.Add(BuildWordBox());
         }
         _fit.Child = stack;
         Child = _fit;
@@ -274,7 +280,7 @@ public sealed class OverlayPreview : Border
         };
     }
 
-    private Border BuildCaptionBox()
+    private Border BuildCaptionBox(bool inline = false)
     {
         var st = _vm!.CaptionStyle;
         int lines = Math.Max(1, (int)_vm.OverlayLinesShown);
@@ -286,14 +292,39 @@ public sealed class OverlayPreview : Border
             int i = ((_sentence - back) % _sentences.Length + _sentences.Length) % _sentences.Length;
             rows.Add((string.Join(' ', _sentences[i]), false));
         }
-        rows.Add((string.Join(' ', _sentences[_sentence].Take(_word)), _word < _sentences[_sentence].Length));
+        // Combined: the sentence is ahead of the reading cursor, as the live captions are.
+        int ahead = inline ? 3 : 0;
+        rows.Add((string.Join(' ', _sentences[_sentence].Take(_word + ahead)), _word + ahead < _sentences[_sentence].Length));
 
         var panel = new StackPanel();
-        foreach (var (text, tentative) in rows)
+        for (int r = 0; r < rows.Count; r++)
         {
+            var (text, tentative) = rows[r];
+            IReadOnlyList<TextRunStyle>? runs = null;
+            if (inline)
+            {
+                int sentence = r == rows.Count - 1 ? _sentence : ((_sentence - (rows.Count - 1 - r)) % _sentences.Length + _sentences.Length) % _sentences.Length;
+                string[] words = _sentences[sentence];
+                int shown = Math.Min(words.Length, r == rows.Count - 1 ? _word + ahead : words.Length);
+                var group = r == rows.Count - 1 && !_beat ? Groups().First(g => g.End > Math.Clamp(_word - 1, 0, words.Length - 1)) : (Start: -1, End: -1);
+                text = string.Join(' ', Enumerable.Range(0, shown).Select(i => InlineWords.Token(words[i], DemoCue(words, i), _vm!.OverlayShowPauses)));
+                runs = InlineWords.Runs(text, 0, i =>
+                {
+                    double e = _vm!.OverlayShowEmphasis ? Math.Clamp(DemoCue(words, i).Emphasis * _vm.OverlayEmphasisSensitivity, -1, 1) : 0;
+                    if (i >= group.Start && i < group.End)
+                    {
+                        return (WordState.Current, e);
+                    }
+                    bool read = r < rows.Count - 1 || i < _word;
+                    return (read ? WordState.Read : WordState.Unread, e);
+                });
+            }
             panel.Children.Add(new OutlinedTextBlock
             {
                 Text = text,
+                Runs = runs,
+                PivotBrush = OverlayViewModel.ParseBrush(_vm!.OverlayPivotColor, Color.FromRgb(0xFF, 0x5A, 0x4D)),
+                HighlightBrush = new SolidColorBrush(Color.FromArgb(0x55, 0xFF, 0xFF, 0xFF)),
                 FontFamily = new FontFamily(st.FontFamily),
                 FontSize = st.FontSize,
                 FontWeight = FontWeight.FromOpenTypeWeight(Math.Clamp((int)st.FontWeight, 100, 950)),

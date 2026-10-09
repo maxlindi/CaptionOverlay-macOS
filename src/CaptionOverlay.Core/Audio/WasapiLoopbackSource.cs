@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using CaptionOverlay.Core.Diagnostics;
 using NAudio.CoreAudioApi;
@@ -49,6 +49,28 @@ public sealed class WasapiLoopbackSource : IAudioSource
     {
         add { }
         remove { }
+    }
+
+    /// <summary>Microphones and other recording devices; an id from this list makes the source capture that input instead of loopback.</summary>
+    public static IReadOnlyList<AudioDeviceInfo> GetInputDevices()
+    {
+        using var enumerator = new MMDeviceEnumerator();
+        string? defaultId = null;
+        if (enumerator.TryGetDefaultAudioEndpoint(DataFlow.Capture, Role.Communications, out var def) && def is not null)
+        {
+            defaultId = def.ID;
+            def.Dispose();
+        }
+
+        var list = new List<AudioDeviceInfo>();
+        foreach (var device in enumerator.EnumerateAudioEndPoints(DataFlow.Capture, DeviceState.Active))
+        {
+            using (device)
+            {
+                list.Add(new AudioDeviceInfo(device.ID, device.FriendlyName, device.ID == defaultId));
+            }
+        }
+        return list;
     }
 
     public static IReadOnlyList<AudioDeviceInfo> GetOutputDevices()
@@ -157,17 +179,19 @@ public sealed class WasapiLoopbackSource : IAudioSource
 
         _device = device;
         CurrentDeviceName = device.FriendlyName;
-        _capture = new WasapiRecorderBuilder()
-            .WithDevice(device)
-            .WithLoopbackCapture()
-            .WithSharedMode()
-            .Build();
+        bool microphone = device.DataFlow == DataFlow.Capture;
+        var builder = new WasapiRecorderBuilder().WithDevice(device);
+        if (!microphone)
+        {
+            builder = builder.WithLoopbackCapture();
+        }
+        _capture = builder.WithSharedMode().Build();
         SourceFormat = _captureFormat = _capture.WaveFormat;
         _capture.DataAvailable += OnDataAvailable;
         _capture.RecordingStopped += OnRecordingStopped;
         _capture.StartRecording();
-        _logger.LogInformation("Loopback capture started on {Device} ({Rate} Hz, {Channels} ch, {Bits} bit {Encoding})",
-            device.FriendlyName, SourceFormat.SampleRate, SourceFormat.Channels, SourceFormat.BitsPerSample, SourceFormat.Encoding);
+        _logger.LogInformation("{Kind} capture started on {Device} ({Rate} Hz, {Channels} ch, {Bits} bit {Encoding})",
+            microphone ? "Microphone" : "Loopback", device.FriendlyName, SourceFormat.SampleRate, SourceFormat.Channels, SourceFormat.BitsPerSample, SourceFormat.Encoding);
         StatusChanged?.Invoke(Loc.Format("Audio_Capturing", device.FriendlyName));
     }
 

@@ -59,6 +59,10 @@ public static class Commands
         {
             Console.WriteLine($"{(d.IsDefault ? "*" : " ")} {d.Name}\n    {d.Id}");
         }
+        foreach (var d in WasapiLoopbackSource.GetInputDevices())
+        {
+            Console.WriteLine($"{(d.IsDefault ? "*" : " ")} [Mic] {d.Name}\n    {d.Id}");
+        }
         return 0;
     }
 

@@ -1,12 +1,14 @@
-namespace CaptionOverlay.Core.Prosody;
+﻿namespace CaptionOverlay.Core.Prosody;
 
 /// <summary>How one word was spoken, relative to how this speaker usually talks.</summary>
 /// <param name="PauseBeforeMs">Silence before the word in milliseconds (0 = spoken straight after the previous word).</param>
 /// <param name="Emphasis">-1 (much quieter than usual) … 0 (usual) … +1 (much louder / stressed).</param>
-public sealed record WordCue(double PauseBeforeMs, double Emphasis);
+/// <param name="Pitch">Voice pitch over the word's voiced frames, relative to the sentence (-1 lower … +1 higher, NaN = no clear pitch); null if unknown.</param>
+public sealed record WordCue(double PauseBeforeMs, double Emphasis, float[]? Pitch = null);
 
 /// <summary>Loudness and pause measured for one word (before it is compared with the speaker's usual level).</summary>
-public sealed record WordProsody(double PauseBeforeMs, double LoudnessDb);
+/// <param name="PitchSt">Voice pitch in semitones (re 100 Hz) for each voiced frame of the word; NaN where no clear pitch.</param>
+public sealed record WordProsody(double PauseBeforeMs, double LoudnessDb, double[]? PitchSt = null);
 
 /// <summary>
 /// Reads pauses and loudness out of the audio of an utterance and assigns them to its words. The recogniser gives no
@@ -122,17 +124,20 @@ public static class ProsodyAnalyzer
             }
         }
 
+        var hz = PitchTracker.Track(samples, voicedFrames);
         var result = new WordProsody[words.Count];
         for (int k = 0; k < words.Count; k++)
         {
             int from = bounds[k];
             int to = Math.Max(bounds[k + 1], from + 1);
             var loud = new List<double>(to - from);
+            var pitch = new List<double>(to - from);
             for (int i = from; i < Math.Min(to, total); i++)
             {
                 loud.Add(db[voicedFrames[i]]);
+                pitch.Add(double.IsNaN(hz[i]) ? double.NaN : PitchTracker.ToSemitones(hz[i]));
             }
-            result[k] = new WordProsody(pause[k], loud.Count == 0 ? floor : TopHalfMean(loud));
+            result[k] = new WordProsody(pause[k], loud.Count == 0 ? floor : TopHalfMean(loud), pitch.ToArray());
         }
         return result;
     }

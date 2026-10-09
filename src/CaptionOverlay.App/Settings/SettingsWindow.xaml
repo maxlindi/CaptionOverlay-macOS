@@ -291,7 +291,7 @@
                             <TextBlock Style="{StaticResource GroupCaption}" Text="{l:Loc Ov_GroupText}" Margin="14,10,0,6" />
                             <Border Style="{StaticResource Card}">
                                 <local:SettingsCard>
-                                    <local:SettingRow Title="{l:Loc Ov_SizeFast}" Visibility="{Binding HasFastPart, Converter={StaticResource BoolToVis}}">
+                                    <local:SettingRow Title="{l:Loc Ov_SizeFast}" Visibility="{Binding IsFastOnly, Converter={StaticResource BoolToVis}}">
                                         <DockPanel>
                                             <TextBlock Style="{StaticResource ValueText}" Text="{l:Loc Ov_V_Pt, Value={Binding FastStyle.FontSize}}" />
                                             <Slider Minimum="12" Maximum="160" Value="{Binding FastStyle.FontSize}" IsSnapToTickEnabled="True" TickFrequency="1" />
@@ -378,6 +378,9 @@
                             <TextBlock Style="{StaticResource GroupCaption}" Text="{l:Loc Ov_GroupSpeech}" />
                             <Border Style="{StaticResource Card}">
                                 <local:SettingsCard>
+                                    <local:SettingRow Title="{l:Loc Ov_Dock}" Subtitle="{l:Loc Ov_DockSub}" Visibility="{Binding HasCaptionPart, Converter={StaticResource BoolToVis}}">
+                                        <ToggleButton Style="{StaticResource Switch}" IsChecked="{Binding OverlayDockPitch}" />
+                                    </local:SettingRow>
                                     <local:SettingRow Title="{l:Loc Ov_Emphasis}" Subtitle="{l:Loc Ov_EmphasisSub}" Visibility="{Binding HasFastPart, Converter={StaticResource BoolToVis}}">
                                         <ToggleButton Style="{StaticResource Switch}" IsChecked="{Binding OverlayShowEmphasis}" />
                                     </local:SettingRow>

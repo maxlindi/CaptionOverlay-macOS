@@ -70,4 +70,45 @@ public sealed class ProsodyTests
         var noise = Enumerable.Range(0, Rate * 2).Select(_ => (float)(rng.NextDouble() - 0.5) * 0.2f).ToArray();
         new ProsodyTracker().Analyze(noise, "hallo welt", learn: false).Should().BeNull();
     }
+
+    /// <summary>A voice that rises from 150 to 300 Hz in four word-long bursts.</summary>
+    private static float[] RisingVoice()
+    {
+        var samples = new List<float>(new float[(int)(0.2 * Rate)]);
+        double phase = 0;
+        double[] pitch = [150, 190, 240, 300];
+        foreach (double hz in pitch)
+        {
+            for (int i = 0; i < (int)(0.3 * Rate); i++)
+            {
+                phase += 2 * Math.PI * hz / Rate;
+                samples.Add((float)(0.3 * (Math.Sin(phase) + 0.5 * Math.Sin(2 * phase) + 0.25 * Math.Sin(3 * phase))));
+            }
+            samples.AddRange(new float[(int)(0.05 * Rate)]);
+        }
+        return [.. samples];
+    }
+
+    [Fact]
+    public void Measures_the_pitch_of_each_word()
+    {
+        var result = ProsodyAnalyzer.Analyze(RisingVoice(), ["eins", "zwei", "drei", "vier"]);
+
+        Assert.NotNull(result);
+        double[] means = result.Select(w => w.PitchSt!.Where(double.IsFinite).Average()).ToArray();
+        Assert.True(means[0] < means[1] && means[1] < means[2] && means[2] < means[3], string.Join(", ", means));
+        // 150 Hz = 7.1 semitones over 100 Hz, 300 Hz = 19.1
+        Assert.InRange(means[0], 6, 8.5);
+        Assert.InRange(means[3], 17.5, 20.5);
+    }
+
+    [Fact]
+    public void Rising_voice_gives_rising_cues()
+    {
+        var cues = new ProsodyTracker().Analyze(RisingVoice(), "eins zwei drei vier", learn: false);
+
+        Assert.NotNull(cues);
+        Assert.True(cues[0].Pitch!.Where(float.IsFinite).Average() < 0);
+        Assert.True(cues[3].Pitch!.Where(float.IsFinite).Average() > 0);
+    }
 }

@@ -4,7 +4,7 @@ Live-Untertitel für alles, was der PC abspielt (Whisper, lokal). Quelle: github
 ## Anpassung (ki-machine)
 Neuer Anzeigemodus **Fast Reading** (RSVP, Wort für Wort): ein Wort an fester Stelle, roter Ankerbuchstabe in der Mitte,
 Tempo 250 Wörter/min (Settings > Overlay), Pausen an Komma/Punkt, längere Wörter länger, holt auf wenn die Warteschlange voll ist.
-Settings > Overlay: oben Moduswahl (Caption / Fast Reading / Kombiniert), darunter eine Live-Vorschau (`Settings/OverlayPreview.cs`), darunter nur die Einstellungen des gewählten Modus. Kombiniert: oben Fast Reading, unten ganzer Satz. Code: `src/CaptionOverlay.App/Overlay/OverlayViewModel.cs` (Abschnitt "Word by word"), `OverlayWindow.xaml` (WordHost).
+Settings > Overlay: oben Moduswahl (Caption / Fast Reading / Kombiniert), darunter eine Live-Vorschau (`Settings/OverlayPreview.cs`), darunter nur die Einstellungen des gewählten Modus. Kombiniert: Fast Reading läuft *im* Untertitel – ganzer Satz sichtbar, das gerade gelesene Wort ist markiert (Pille, roter Ankerbuchstabe), noch nicht gelesene Wörter sind gedimmt, Emotionen (laut = größer/fett/gelb, leise = kleiner/blass, Pausen als Punkte vor dem Wort) stehen direkt in den Wörtern. Code: `Overlay/InlineWords.cs`, Wortstile in `OutlinedTextBlock.cs` (Runs), Lesecursor in `OverlayViewModel.cs` (`RefreshRuns`). Code: `src/CaptionOverlay.App/Overlay/OverlayViewModel.cs` (Abschnitt "Word by word"), `OverlayWindow.xaml` (WordHost).
 
 ## Start (angepasste Version)
     C:\ki-machine\tools\CaptionOverlay\src\CaptionOverlay.App\bin\Debug\net10.0-windows\win-x64\CaptionOverlay.exe
@@ -18,5 +18,13 @@ Hotkeys: Ctrl+Alt+C verschieben/Größe, Ctrl+Alt+P Pause, Ctrl+Alt+X leeren.
 
 ## Dynamische Untertitel (Fast Reading)
 Für Gehörlose: Pausen und Lautstärke werden sichtbar. Laute Wörter erscheinen größer, gelb und fett mit Pop-Animation (sehr laute wackeln), leise kleiner und blasser; Sprechpausen innerhalb eines Satzes erscheinen als Punkte (• • •).
-Messung aus dem Audio, nicht aus dem Erkenner: `Core/Prosody/ProsodyAnalyzer.cs` (Pausen/Lautstärke je Wort, Wörter nach Länge auf die Sprechzeit verteilt), `ProsodyTracker.cs` (Betonung relativ zur Sprecher-Grundlautstärke). Anzeige: `App/Overlay/WordEffects.cs`. Schalter: Settings > Overlay > Fast Reading (Lautstärke zeigen, Pausen zeigen). Nur Fast Reading, nicht die Caption-Zeilen.
+Messung aus dem Audio, nicht aus dem Erkenner: `Core/Prosody/ProsodyAnalyzer.cs` (Pausen/Lautstärke je Wort, Wörter nach Länge auf die Sprechzeit verteilt), `ProsodyTracker.cs` (Betonung relativ zur Sprecher-Grundlautstärke). Anzeige: `App/Overlay/WordEffects.cs`. Schalter: Settings > Overlay > Fast Reading (Lautstärke zeigen, Pausen zeigen). Fast Reading und Kombiniert (dort direkt in den Caption-Zeilen).
 
+
+## Mikrofon + Dock-Effekt (Tonhöhe)
+Settings > Audio: in der Geräteliste stehen jetzt auch Mikrofone (🎤). Ein Mikrofon gewählt = Untertitel von der eigenen Stimme statt System-Audio (`WasapiLoopbackSource` erkennt am Gerät, ob Loopback oder Aufnahme).
+Caption-Modus: Buchstaben wachsen mit der Tonhöhe wie Dock-Icons (Settings > Overlay > "Dock-Effekt"). Code: `Core/Prosody/PitchTracker.cs` (f0 per Autokorrelation), Tonhöhe je Wort in `WordCue.Pitch` (relativ zum Satzmedian, ±4 Halbtöne = voll), `App/Overlay/DockLetters.cs` (Glockenkurve über Nachbarbuchstaben), `OutlinedTextBlock.LetterScales` (weiches Überblenden 220 ms). Nur im Modus Caption, nicht in Combined.
+Mikrofon-IDs: `captionoverlay-cli devices`. Settings-Backup vor der Änderung: `%APPDATA%\CaptionOverlay\settings.json.bak`.
+
+## Live-Untertitel (ruhig, wie Windows Live Captions)
+Vorläufige Ergebnisse sehen aus wie fertige (kein Grau/Kursiv mehr). Stabilisierung: `OverlayViewModel.StableText` behält die Schreibweise schon gezeigter Wörter (Satzzeichen/Großschreibung der vorderen Wörter ändern sich nicht mehr ständig, nur die letzten zwei Wörter dürfen sich noch ändern, ab dem drittletzten wird die Zeichensetzung einmal übernommen). Neue/geänderte Buchstaben blenden weich ein (`OutlinedTextBlock.FadeIn`, 280 ms, nur Caption-Zeilen), bereits gelesener Text bleibt unverändert stehen.

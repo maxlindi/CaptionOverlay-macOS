@@ -255,13 +255,16 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     [ObservableProperty] public partial double OverlayFadeTimeoutSec { get; set; }
     [ObservableProperty] public partial bool OverlayAnimateLines { get; set; }
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasCaptionPart), nameof(HasFastPart), nameof(ShowCaptionDetails), nameof(ShowFastDetails))]
+    [NotifyPropertyChangedFor(nameof(HasCaptionPart), nameof(HasFastPart), nameof(IsFastOnly), nameof(ShowCaptionDetails), nameof(ShowFastDetails))]
     public partial int OverlayModeIndex { get; set; }
 
     /// <summary>The display in use shows the Caption lines / the Fast Reading word; settings rows only appear for the parts that are shown.</summary>
     public bool HasCaptionPart => OverlayModeIndex != (int)OverlayMode.FastReading;
 
     public bool HasFastPart => OverlayModeIndex != (int)OverlayMode.Caption;
+
+    /// <summary>Only Fast Reading alone has its own word box (and its own size); in Combined mode the word is marked in the caption.</summary>
+    public bool IsFastOnly => OverlayModeIndex == (int)OverlayMode.FastReading;
 
     public bool ShowCaptionDetails => ShowOverlayDetails && HasCaptionPart;
 
@@ -274,6 +277,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     [ObservableProperty] public partial double OverlayPivotSpacing { get; set; }
     [ObservableProperty] public partial bool OverlayShowSoundTags { get; set; }
     [ObservableProperty] public partial bool OverlayShowEmphasis { get; set; }
+    [ObservableProperty] public partial bool OverlayDockPitch { get; set; }
     [ObservableProperty] public partial double OverlayEmphasisSensitivity { get; set; }
     [ObservableProperty] public partial bool OverlayShowPauses { get; set; }
 
@@ -374,6 +378,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         OverlayPivotSpacing = o.PivotSpacing;
         OverlayShowSoundTags = o.ShowSoundTags;
         OverlayShowEmphasis = o.ShowEmphasis;
+        OverlayDockPitch = o.DockPitch;
         OverlayEmphasisSensitivity = o.EmphasisSensitivity;
         OverlayShowPauses = o.ShowPauses;
 
@@ -485,6 +490,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         o.PivotSpacing = OverlayPivotSpacing;
         o.ShowSoundTags = OverlayShowSoundTags;
         o.ShowEmphasis = OverlayShowEmphasis;
+        o.DockPitch = OverlayDockPitch;
         o.EmphasisSensitivity = OverlayEmphasisSensitivity;
         o.ShowPauses = OverlayShowPauses;
 
@@ -638,6 +644,10 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
             {
                 Devices.Add(new Choice(d.Id, () => d.IsDefault ? Loc.Format("Audio_CurrentDefault", d.Name) : d.Name));
             }
+            foreach (var d in WasapiLoopbackSource.GetInputDevices())
+            {
+                Devices.Add(new Choice(d.Id, () => Loc.Format("Audio_Microphone", d.IsDefault ? Loc.Format("Audio_CurrentDefault", d.Name) : d.Name)));
+            }
         }
         catch (Exception)
         {
@@ -696,6 +706,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         OverlayWordsPerMinute = d.WordsPerMinute;
         OverlayWordGroupSize = d.WordGroupSize;
         OverlayShowEmphasis = d.ShowEmphasis;
+        OverlayDockPitch = d.DockPitch;
         OverlayEmphasisSensitivity = d.EmphasisSensitivity;
         OverlayShowPauses = d.ShowPauses;
         OverlayPivotColor = d.PivotColor;

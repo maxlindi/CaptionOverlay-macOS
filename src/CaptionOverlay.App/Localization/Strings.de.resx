@@ -402,6 +402,9 @@ Details stehen im Protokollordner.</value></data>
   <data name="Ov_LessSettings" xml:space="preserve"><value>Weniger Einstellungen</value></data>
   <data name="Ov_TextColor" xml:space="preserve"><value>Textfarbe</value></data>
   <data name="Ov_BackgroundColor" xml:space="preserve"><value>Hintergrundfarbe</value></data>
+  <data name="Audio_Microphone" xml:space="preserve"><value>🎤 {0}</value></data>
+  <data name="Ov_Dock" xml:space="preserve"><value>Dock-Effekt (Tonhöhe)</value></data>
+  <data name="Ov_DockSub" xml:space="preserve"><value>Buchstaben wachsen mit der Tonhöhe der Stimme wie Icons im macOS-Dock: höherer Ton = größerer Buchstabe.</value></data>
   <data name="Ov_Emphasis" xml:space="preserve"><value>Lautstärke zeigen</value></data>
   <data name="Ov_EmphasisSub" xml:space="preserve"><value>Laute Wörter erscheinen größer, gelb und mit Schwung, leise kleiner und blasser.</value></data>
   <data name="Ov_Pauses" xml:space="preserve"><value>Pausen zeigen</value></data>

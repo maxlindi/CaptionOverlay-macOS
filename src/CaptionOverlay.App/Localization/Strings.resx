@@ -397,6 +397,9 @@ Details are in the log folder.</value></data>
   <data name="Ov_LessSettings" xml:space="preserve"><value>Fewer settings</value></data>
   <data name="Ov_TextColor" xml:space="preserve"><value>Text color</value></data>
   <data name="Ov_BackgroundColor" xml:space="preserve"><value>Background color</value></data>
+  <data name="Audio_Microphone" xml:space="preserve"><value>🎤 {0}</value></data>
+  <data name="Ov_Dock" xml:space="preserve"><value>Dock effect (voice pitch)</value></data>
+  <data name="Ov_DockSub" xml:space="preserve"><value>Letters swell with the pitch of the voice like icons in the macOS Dock: higher tone = larger letter.</value></data>
   <data name="Ov_Emphasis" xml:space="preserve"><value>Show loudness</value></data>
   <data name="Ov_EmphasisSub" xml:space="preserve"><value>Loud words appear larger, yellow and with a pop, quiet ones smaller and dimmer.</value></data>
   <data name="Ov_Pauses" xml:space="preserve"><value>Show pauses</value></data>

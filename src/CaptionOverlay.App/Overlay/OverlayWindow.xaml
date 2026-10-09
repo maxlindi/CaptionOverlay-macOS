@@ -112,37 +112,15 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="{x:Type local:CaptionLineViewModel}">
                                 <local:RevealDecorator IsShown="{Binding IsShown}">
-                                    <local:OutlinedTextBlock Text="{Binding Text}" TextAlignment="Left"
+                                    <local:OutlinedTextBlock Text="{Binding Text}" TextAlignment="Left" Runs="{Binding Runs}" LetterScales="{Binding Scales}" FadeIn="True"
+                                                             PivotBrush="{Binding DataContext.PivotBrush, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                             HighlightBrush="{Binding DataContext.WordHighlightBrush, RelativeSource={RelativeSource AncestorType=Window}}"
                                                              FontFamily="{Binding DataContext.FontFamily, RelativeSource={RelativeSource AncestorType=Window}}"
                                                              FontSize="{Binding DataContext.FontSize, RelativeSource={RelativeSource AncestorType=Window}}"
                                                              FontWeight="{Binding DataContext.FontWeight, RelativeSource={RelativeSource AncestorType=Window}}"
                                                              Fill="{Binding DataContext.TextBrush, RelativeSource={RelativeSource AncestorType=Window}}"
                                                              Stroke="{Binding DataContext.OutlineBrush, RelativeSource={RelativeSource AncestorType=Window}}"
                                                              StrokeThickness="{Binding DataContext.OutlineThickness, RelativeSource={RelativeSource AncestorType=Window}}">
-                                        <local:OutlinedTextBlock.Style>
-                                            <Style TargetType="local:OutlinedTextBlock">
-                                                <Style.Triggers>
-                                                    <!-- In progress: italic and dimmed; on commit the same line brightens smoothly. -->
-                                                    <DataTrigger Binding="{Binding IsTentative}" Value="True">
-                                                        <Setter Property="FontStyle" Value="Italic" />
-                                                        <DataTrigger.EnterActions>
-                                                            <BeginStoryboard>
-                                                                <Storyboard Timeline.DesiredFrameRate="60">
-                                                                    <DoubleAnimation Storyboard.TargetProperty="Opacity" To="0.72" Duration="0:0:0" />
-                                                                </Storyboard>
-                                                            </BeginStoryboard>
-                                                        </DataTrigger.EnterActions>
-                                                        <DataTrigger.ExitActions>
-                                                            <BeginStoryboard>
-                                                                <Storyboard Timeline.DesiredFrameRate="60">
-                                                                    <DoubleAnimation Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.3" />
-                                                                </Storyboard>
-                                                            </BeginStoryboard>
-                                                        </DataTrigger.ExitActions>
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </local:OutlinedTextBlock.Style>
                                     </local:OutlinedTextBlock>
                                 </local:RevealDecorator>
                             </DataTemplate>

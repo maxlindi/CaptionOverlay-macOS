@@ -312,6 +312,9 @@ public sealed class OverlaySettings : OverlayTextStyle
     /// <summary>Fast Reading: loud words appear larger, bright and with a pop; quiet ones smaller and dimmer.</summary>
     public bool ShowEmphasis { get; set; } = true;
 
+    /// <summary>Caption mode: letters swell with the voice pitch like icons in the macOS Dock (higher tone = larger letter).</summary>
+    public bool DockPitch { get; set; } = true;
+
     /// <summary>How strongly loudness differences show (1 = as measured, 2 = twice as strong, 0.5 = half): lets the user calibrate to the sound source.</summary>
     public double EmphasisSensitivity { get; set; } = 1;
 
