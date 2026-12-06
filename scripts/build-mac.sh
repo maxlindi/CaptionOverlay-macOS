@@ -19,11 +19,8 @@ HELPER="macos/captionaudio/.build/arm64-apple-macosx/release/captionaudio"
 echo "==> App (dotnet publish, self-contained)"
 rm -rf "$DIST"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-# DIAG (temporary): find out why restore fails silently
-echo "--- diag restore (warnings not errors)"; dotnet restore src/CaptionOverlay.App -r osx-arm64 -p:TreatWarningsAsErrors=false -v:n 2>&1 | tail -15 || true
-echo "--- diag restore (strict, diag log)"; dotnet restore src/CaptionOverlay.App -r osx-arm64 -v:diag 2>&1 | grep -aiE "warn|NU[0-9]{4}|error|could not|invalid|exception" | head -25 || true
-echo "--- end diag"
-dotnet publish src/CaptionOverlay.App -v:n -c Release -r osx-arm64 --self-contained true \
+# TreatWarningsAsErrors=false: with a RID the restore of Core fails silently on a NuGet warning otherwise.
+dotnet publish src/CaptionOverlay.App -c Release -p:TreatWarningsAsErrors=false -r osx-arm64 --self-contained true \
   -p:PublishSingleFile=false -p:DebugType=none -p:Version="$VERSION" -o "$APP/Contents/MacOS"
 
 mkdir -p "$APP/Contents/MacOS/helper"
