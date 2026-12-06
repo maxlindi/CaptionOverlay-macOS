@@ -4,6 +4,8 @@
 set -euo pipefail
 
 VERSION="${1:-0.1.0}"
+# CI passes the branch name (e.g. "main") on non-tag runs; an invalid version makes the NuGet restore fail silently.
+[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$ ]] || VERSION="0.1.0"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DIST="$ROOT/dist"
 APP="$DIST/CaptionOverlay.app"
@@ -19,8 +21,7 @@ HELPER="macos/captionaudio/.build/arm64-apple-macosx/release/captionaudio"
 echo "==> App (dotnet publish, self-contained)"
 rm -rf "$DIST"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-# TreatWarningsAsErrors=false: with a RID the restore of Core fails silently on a NuGet warning otherwise.
-dotnet publish src/CaptionOverlay.App -c Release -p:TreatWarningsAsErrors=false -r osx-arm64 --self-contained true \
+dotnet publish src/CaptionOverlay.App -c Release -r osx-arm64 --self-contained true \
   -p:PublishSingleFile=false -p:DebugType=none -p:Version="$VERSION" -o "$APP/Contents/MacOS"
 
 mkdir -p "$APP/Contents/MacOS/helper"
