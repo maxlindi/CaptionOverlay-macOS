@@ -24,7 +24,7 @@ public sealed class TranscriptRecorderTests : IDisposable
     private static CaptionLine Line(string text, double startSec, double endSec) =>
         new(text, TimeSpan.FromSeconds(startSec), TimeSpan.FromSeconds(endSec), Guid.NewGuid());
 
-    private string[] TxtFiles() => [.. Directory.GetFiles(_dir, "*.txt").Order().Select(File.ReadAllText)];
+    private string[] TxtFiles() => [.. Directory.GetFiles(_dir, "*.txt").Order().Select(f => File.ReadAllText(f).Replace(Environment.NewLine, "\r\n"))]; // TXT uses the platform newline; normalised so the expectations are platform-neutral
 
     private string[] SrtFiles() => [.. Directory.GetFiles(_dir, "*.srt").Order().Select(File.ReadAllText)];
 

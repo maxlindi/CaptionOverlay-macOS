@@ -61,7 +61,6 @@ public sealed class TxtWriter : ITranscriptWriter
     public TxtWriter(TextWriter writer)
     {
         _writer = writer;
-        _writer.NewLine = "\r\n";
     }
 
     public void Append(CaptionLine line)
