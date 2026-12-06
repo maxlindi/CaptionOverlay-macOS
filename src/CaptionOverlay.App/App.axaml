@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:infra="clr-namespace:CaptionOverlay.App.Infrastructure"
              x:Class="CaptionOverlay.App.App"
+             Name="CaptionOverlay"
              RequestedThemeVariant="Default">
     <Application.Styles>
         <FluentTheme />
