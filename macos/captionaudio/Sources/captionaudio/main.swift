@@ -45,7 +45,14 @@ func watchParent() {
 }
 
 final class StreamOutput: NSObject, SCStreamOutput, SCStreamDelegate {
+    // Diagnostics (read from a timer on another queue; races are harmless).
+    var audioBuffers = 0
+    var videoBuffers = 0
+    var peak: Float = 0
+
     func stream(_ stream: SCStream, didOutputSampleBuffer sampleBuffer: CMSampleBuffer, of type: SCStreamOutputType) {
+        if type == .screen { videoBuffers += 1; return }
+        audioBuffers += 1
         guard type == .audio, sampleBuffer.isValid, CMSampleBufferGetNumSamples(sampleBuffer) > 0 else { return }
         var sizeNeeded = 0
         CMSampleBufferGetAudioBufferListWithRetainedBlockBuffer(
@@ -72,6 +79,7 @@ final class StreamOutput: NSObject, SCStreamOutput, SCStreamDelegate {
         } else if let data = buffers[0].mData?.assumingMemoryBound(to: Float.self) {
             for i in 0..<(frames * channelCount) { out[i] = data[i] } // already interleaved
         }
+        for v in out { let a = abs(v); if a > peak { peak = a } }
         out.withUnsafeBytes { FileHandle.standardOutput.write(Data($0)) }
     }
 
@@ -110,6 +118,8 @@ func runStream(filterApp bundleId: String?) async {
     let stream = SCStream(filter: filter, configuration: config, delegate: output)
     do {
         try stream.addStreamOutput(output, type: .audio, sampleHandlerQueue: DispatchQueue(label: "captionaudio.audio"))
+        // A (tiny) video output as well: audio-only streams deliver no audio on some macOS versions.
+        try stream.addStreamOutput(output, type: .screen, sampleHandlerQueue: DispatchQueue(label: "captionaudio.video"))
         try await stream.startCapture()
     } catch {
         fail("permission: capture could not start (\(error.localizedDescription))", code: 3)
@@ -117,7 +127,17 @@ func runStream(filterApp bundleId: String?) async {
     writeHeader()
     log("status", "capturing")
     watchParent()
+    let timer = DispatchSource.makeTimerSource(queue: DispatchQueue.global(qos: .utility))
+    timer.schedule(deadline: .now() + 2, repeating: 2)
+    timer.setEventHandler {
+        log("status", "audio buffers \(output.audioBuffers), video frames \(output.videoBuffers), peak \(output.peak)")
+        output.peak = 0
+    }
+    timer.resume()
+    keepAlive = timer
 }
+
+var keepAlive: DispatchSourceTimer?
 
 func runMicrophone() {
     switch AVCaptureDevice.authorizationStatus(for: .audio) {
