@@ -19,7 +19,7 @@ HELPER="macos/captionaudio/.build/arm64-apple-macosx/release/captionaudio"
 echo "==> App (dotnet publish, self-contained)"
 rm -rf "$DIST"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-dotnet publish src/CaptionOverlay.App -c Release -r osx-arm64 --self-contained true \
+dotnet publish src/CaptionOverlay.App -v:n -c Release -r osx-arm64 --self-contained true \
   -p:PublishSingleFile=false -p:DebugType=none -p:Version="$VERSION" -o "$APP/Contents/MacOS"
 
 mkdir -p "$APP/Contents/MacOS/helper"
