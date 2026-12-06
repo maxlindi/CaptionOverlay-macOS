@@ -1,6 +1,8 @@
 using System.Diagnostics;
-using System.Windows;
-using System.Windows.Threading;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Threading;
 using CaptionOverlay.App.FirstRun;
 using CaptionOverlay.App.Hotkeys;
 using CaptionOverlay.App.Infrastructure;
@@ -60,7 +62,7 @@ public sealed partial class AppController : ObservableObject, IAsyncDisposable
     {
         _loggers = loggers;
         _logger = loggers.CreateLogger<AppController>();
-        _dispatcher = Dispatcher.CurrentDispatcher;
+        _dispatcher = Dispatcher.UIThread;
         _settingsStore = new SettingsStore(logger: loggers.CreateLogger<SettingsStore>());
         Settings = _settingsStore.Load();
         Secrets = new SecretStore();
@@ -72,11 +74,11 @@ public sealed partial class AppController : ObservableObject, IAsyncDisposable
         Pipeline = new CaptionPipeline(loggers) { ShowSoundTags = Settings.Overlay.ShowSoundTags };
         OverlayViewModel = new OverlayViewModel(Settings.Overlay);
 
-        _saveTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(400), DispatcherPriority.Background, (_, _) => SaveNow(), _dispatcher) { IsEnabled = false };
-        _reloadTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(600), DispatcherPriority.Background, async (_, _) => await ReloadEngineAsync(), _dispatcher) { IsEnabled = false };
-        _metricsTimer = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Background, (_, _) => UpdateStatusText(), _dispatcher);
+        _saveTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(400), DispatcherPriority.Background, (_, _) => SaveNow()) { IsEnabled = false };
+        _reloadTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(600), DispatcherPriority.Background, async (_, _) => await ReloadEngineAsync()) { IsEnabled = false };
+        _metricsTimer = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Background, (_, _) => UpdateStatusText());
 
-        Pipeline.StatusChanged += s => _dispatcher.InvokeAsync(() => OnPipelineStatus(s));
+        Pipeline.StatusChanged += s => _dispatcher.InvokeAsync(() => OnPipelineStatus(s), DispatcherPriority.Normal);
         Pipeline.Captions.Changed += (_, _) => _dispatcher.InvokeAsync(RenderCaptions, DispatcherPriority.Render);
         Pipeline.LineCommitted += OnLineCommitted;
     }
@@ -396,7 +398,7 @@ public sealed partial class AppController : ObservableObject, IAsyncDisposable
             // Developer switch: caption a WAV file in real time instead of system audio (repeatable overlay checks).
             AudioSourceFactory = Environment.GetEnvironmentVariable("CAPTIONOVERLAY_DEBUG_AUDIO_FILE") is { Length: > 0 } debugWav && File.Exists(debugWav)
                 ? () => new WavFileAudioSource(debugWav, realtime: true)
-                : () => new WasapiLoopbackSource(audio.DeviceId, _loggers.CreateLogger<WasapiLoopbackSource>()),
+                : () => new MacAudioSource(audio.DeviceId, _loggers.CreateLogger<MacAudioSource>()),
             VadFactory = useVad ? () => new SileroVad(vadPath) : null,
             Segmenter = new SegmenterOptions
             {
@@ -461,7 +463,7 @@ public sealed partial class AppController : ObservableObject, IAsyncDisposable
         var gpu = engine.Gpu;
         return async ct =>
         {
-            var final = await LocalWhisperTranscriber.LoadAsync(new LocalWhisperOptions
+            var final = await LocalTranscribers.LoadAsync(new LocalWhisperOptions
             {
                 ModelPath = model.Path,
                 DisplayName = model.DisplayName,
@@ -474,7 +476,7 @@ public sealed partial class AppController : ObservableObject, IAsyncDisposable
             }
             try
             {
-                var partial = await LocalWhisperTranscriber.LoadAsync(new LocalWhisperOptions
+                var partial = await LocalTranscribers.LoadAsync(new LocalWhisperOptions
                 {
                     ModelPath = partialModel.Path,
                     DisplayName = partialModel.DisplayName,
@@ -656,13 +658,11 @@ public sealed partial class AppController : ObservableObject, IAsyncDisposable
     public void CopyTranscript()
     {
         string text = Pipeline.Captions.GetTranscriptText();
-        try
+        if ((_settingsWindow ?? _overlay as TopLevel)?.Clipboard is { } clipboard)
         {
-            Clipboard.SetText(text);
-        }
-        catch (System.Runtime.InteropServices.COMException ex)
-        {
-            _logger.LogWarning(ex, "Clipboard busy");
+            var data = new Avalonia.Input.DataTransfer();
+            data.Add(Avalonia.Input.DataTransferItem.CreateText(text));
+            _ = clipboard.SetDataAsync(data);
         }
     }
 
@@ -671,14 +671,14 @@ public sealed partial class AppController : ObservableObject, IAsyncDisposable
     public static void OpenFolder(string folder)
     {
         Directory.CreateDirectory(folder);
-        Process.Start(new ProcessStartInfo("explorer.exe", $"\"{folder}\"") { UseShellExecute = true });
+        Process.Start(new ProcessStartInfo("/usr/bin/open") { ArgumentList = { folder }, UseShellExecute = false });
     }
 
     public static void OpenUrl(string url)
     {
         if (url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
         {
-            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+            Process.Start(new ProcessStartInfo("/usr/bin/open") { ArgumentList = { url }, UseShellExecute = false });
         }
     }
 
@@ -762,7 +762,7 @@ public sealed partial class AppController : ObservableObject, IAsyncDisposable
         _quitting = true;
         SaveNow();
         await DisposeAsync();
-        Application.Current.Shutdown();
+        (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Shutdown();
     }
 
     public async ValueTask DisposeAsync()

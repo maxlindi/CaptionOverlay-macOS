@@ -1,12 +1,12 @@
 using System.Collections.ObjectModel;
-using System.Windows;
+using Avalonia.Threading;
+using CaptionOverlay.App.Infrastructure;
 using CaptionOverlay.Core.Diagnostics;
 using CaptionOverlay.Core.Models;
 using CaptionOverlay.Core.Settings;
 using CaptionOverlay.Core.Transcription;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Microsoft.Win32;
 
 namespace CaptionOverlay.App.Models;
 
@@ -171,7 +171,7 @@ public sealed partial class ModelManagerViewModel : ObservableObject, IDisposabl
         Downloader.Enqueue(item.Entry);
     }
 
-    internal void Delete(ModelItemViewModel item)
+    internal async void Delete(ModelItemViewModel item)
     {
         if (item.IsActive && _app.IsListening && _app.Settings.Engine.Mode == EngineMode.Local)
         {
@@ -179,7 +179,7 @@ public sealed partial class ModelManagerViewModel : ObservableObject, IDisposabl
             return;
         }
         string what = item.IsCustom ? Loc.Get("Models_ConfirmRemoveCustom") : Loc.Format("Models_ConfirmDelete", item.Name);
-        if (MessageBox.Show(what, "CaptionOverlay", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        if (!await Dialogs.ConfirmAsync(what))
         {
             return;
         }
@@ -218,7 +218,7 @@ public sealed partial class ModelManagerViewModel : ObservableObject, IDisposabl
         item.BenchmarkText = Loc.Get("Models_Benchmarking");
         try
         {
-            await using var transcriber = await LocalWhisperTranscriber.LoadAsync(
+            await using var transcriber = await LocalTranscribers.LoadAsync(
                 new LocalWhisperOptions { ModelPath = model.Path, DisplayName = model.DisplayName },
                 _app.Settings.Engine.Gpu, null);
             var result = await ModelAdvisor.BenchmarkAsync(transcriber);
@@ -237,12 +237,8 @@ public sealed partial class ModelManagerViewModel : ObservableObject, IDisposabl
     [RelayCommand]
     private async Task AddCustomModel()
     {
-        var dialog = new OpenFileDialog
-        {
-            Title = Loc.Get("Models_ChooseFileTitle"),
-            Filter = Loc.Get("Models_ChooseFileFilter"),
-        };
-        if (dialog.ShowDialog() != true)
+        string? fileName = await Dialogs.PickFileAsync(Loc.Get("Models_ChooseFileTitle"), Loc.Get("Models_ChooseFileFilter"));
+        if (fileName is null)
         {
             return;
         }
@@ -255,15 +251,15 @@ public sealed partial class ModelManagerViewModel : ObservableObject, IDisposabl
         Message = Loc.Get("Models_Checking");
         try
         {
-            await LocalWhisperTranscriber.ValidateModelAsync(dialog.FileName, _app.Settings.Engine.Gpu);
+            await LocalTranscribers.ValidateModelAsync(fileName, _app.Settings.Engine.Gpu);
         }
         catch (Exception ex)
         {
             Message = ex.Message;
             return;
         }
-        string name = string.IsNullOrWhiteSpace(CustomName) ? System.IO.Path.GetFileNameWithoutExtension(dialog.FileName) : CustomName.Trim();
-        var custom = _app.ModelStore.AddCustomModel(dialog.FileName, name, language.Length == 0 ? null : language);
+        string name = string.IsNullOrWhiteSpace(CustomName) ? System.IO.Path.GetFileNameWithoutExtension(fileName) : CustomName.Trim();
+        var custom = _app.ModelStore.AddCustomModel(fileName, name, language.Length == 0 ? null : language);
         var item = new ModelItemViewModel(this, null, custom);
         Items.Add(item);
         RefreshState(item);
@@ -303,7 +299,7 @@ public sealed partial class ModelManagerViewModel : ObservableObject, IDisposabl
         }
     }
 
-    private void OnProgress(DownloadProgress p) => Application.Current.Dispatcher.InvokeAsync(() =>
+    private void OnProgress(DownloadProgress p) => Dispatcher.UIThread.Post(() =>
     {
         var item = Items.FirstOrDefault(i => i.Id == p.ModelId);
         if (item is null)
@@ -348,7 +344,7 @@ public sealed partial class ModelManagerViewModel : ObservableObject, IDisposabl
         };
     }
 
-    private void OnCatalogChanged() => Application.Current.Dispatcher.InvokeAsync(Rebuild);
+    private void OnCatalogChanged() => Dispatcher.UIThread.Post(Rebuild);
 
     public void Dispose()
     {

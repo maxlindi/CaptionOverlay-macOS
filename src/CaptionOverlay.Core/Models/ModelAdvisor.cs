@@ -39,6 +39,11 @@ public static class ModelAdvisor
     {
         bool german = language == "de";
         var gpu = hw.BestGpu;
+        if (gpu is { Vendor: "Apple" })
+        {
+            // Apple Silicon: Parakeet runs on the Metal GPU far faster than real time and detects the language itself.
+            return new ModelRecommendation("parakeet-tdt-0.6b-v3-q8_0", false, Loc.Format("Advice_Apple", gpu.Name));
+        }
         if (gpu is { IsLikelyDiscrete: true } && gpu.DedicatedMemoryBytes >= 4L * 1024 * 1024 * 1024)
         {
             return new ModelRecommendation(

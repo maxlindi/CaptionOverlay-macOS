@@ -1,4 +1,5 @@
-using System.Windows;
+using Avalonia.Controls;
+using Avalonia.Interactivity;
 using CaptionOverlay.App.Infrastructure;
 
 namespace CaptionOverlay.App.FirstRun;
@@ -26,7 +27,7 @@ public partial class FirstRunWindow : Window
         Closed += (_, _) => vm.Dispose();
     }
 
-    private void SaveKey_OnClick(object sender, RoutedEventArgs e)
+    private void SaveKey_OnClick(object? sender, RoutedEventArgs e)
     {
         if (_keyField.EnteredKey is { } key)
         {

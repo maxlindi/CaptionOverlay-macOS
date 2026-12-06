@@ -2,6 +2,18 @@
   "version": 1,
   "models": [
     {
+      "id": "parakeet-tdt-0.6b-v3-q8_0",
+      "displayName": "Parakeet v3 (Q8_0)",
+      "languages": ["multi"],
+      "repo": "handy-computer/parakeet-tdt-0.6b-v3-gguf",
+      "file": "parakeet-tdt-0.6b-v3-Q8_0.gguf",
+      "sizeBytes": 739508576,
+      "sha256": "5859f77944efcd8eafa23a6350731960b2b55b2203df51f319665c807d802cc7",
+      "license": "cc-by-4.0 (upstream: nvidia/parakeet-tdt-0.6b-v3)",
+      "tier": "gpu",
+      "notes": "Very fast, 25 European languages, detects the language itself."
+    },
+    {
       "id": "tiny-q5_1",
       "displayName": "Tiny (Q5_1)",
       "languages": ["multi"],

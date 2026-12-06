@@ -123,7 +123,7 @@ public sealed class AppSettings
 
 public sealed class AudioSettings
 {
-    /// <summary>Output device id, or null to follow the system default.</summary>
+    /// <summary>Output or input device id, "app:ProcessName" for one program only, or null to follow the system default.</summary>
     public string? DeviceId { get; set; }
 
     public bool UseVad { get; set; } = true;

@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
@@ -19,6 +19,8 @@ Details are in the log folder.</value></data>
   <!-- Shared -->
   <data name="Common_Advanced" xml:space="preserve"><value>Advanced</value></data>
   <data name="Common_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Common_Yes" xml:space="preserve"><value>Yes</value></data>
+  <data name="Common_No" xml:space="preserve"><value>No</value></data>
   <data name="Common_Diagnostics" xml:space="preserve"><value>Diagnostics</value></data>
   <data name="Common_Error" xml:space="preserve"><value>Error</value></data>
   <data name="Common_Open" xml:space="preserve"><value>Open</value></data>
@@ -82,14 +84,14 @@ Details are in the log folder.</value></data>
   <!-- General -->
   <data name="General_Appearance" xml:space="preserve"><value>Appearance</value></data>
   <data name="General_UiLanguage" xml:space="preserve"><value>Language</value></data>
-  <data name="General_UiLanguageSystem" xml:space="preserve"><value>Windows language ({0})</value></data>
+  <data name="General_UiLanguageSystem" xml:space="preserve"><value>macOS language ({0})</value></data>
   <data name="General_Theme" xml:space="preserve"><value>Theme</value></data>
-  <data name="General_ThemeSystem" xml:space="preserve"><value>Windows setting</value></data>
+  <data name="General_ThemeSystem" xml:space="preserve"><value>macOS setting</value></data>
   <data name="General_ThemeLight" xml:space="preserve"><value>Light</value></data>
   <data name="General_ThemeDark" xml:space="preserve"><value>Dark</value></data>
   <data name="General_Startup" xml:space="preserve"><value>Startup</value></data>
-  <data name="General_StartWithWindows" xml:space="preserve"><value>Start with Windows</value></data>
-  <data name="General_StartupEntryStale" xml:space="preserve"><value>“Start with Windows” points to an older copy of CaptionOverlay. Open Settings → General to fix it.</value></data>
+  <data name="General_StartWithWindows" xml:space="preserve"><value>Start at login</value></data>
+  <data name="General_StartupEntryStale" xml:space="preserve"><value>“Start at login” points to an older copy of CaptionOverlay. Open Settings → General to fix it.</value></data>
   <data name="General_FixStartupEntry" xml:space="preserve"><value>Point it to this copy</value></data>
   <data name="General_StartListening" xml:space="preserve"><value>Start listening when the app launches</value></data>
   <data name="General_CheckForUpdates" xml:space="preserve"><value>Tell me when a new version is available on GitHub (no automatic downloads)</value></data>
@@ -102,7 +104,7 @@ Details are in the log folder.</value></data>
 
   <!-- Audio -->
   <data name="Audio_Output" xml:space="preserve"><value>Captured output</value></data>
-  <data name="Audio_OutputHint" xml:space="preserve"><value>CaptionOverlay captions whatever this output device plays (system-wide loopback).</value></data>
+  <data name="Audio_OutputHint" xml:space="preserve"><value>An output device captions everything it plays. "Only this app" captions just that program, e.g. Telegram, on any device; press Refresh if it is missing.</value></data>
   <data name="Audio_FollowDefault" xml:space="preserve"><value>Follow system default output</value></data>
   <data name="Audio_CurrentDefault" xml:space="preserve"><value>{0} (current default)</value></data>
   <data name="Audio_Vad" xml:space="preserve"><value>Voice activity detection</value></data>
@@ -185,7 +187,7 @@ Details are in the log folder.</value></data>
   <data name="Models_Benchmarking" xml:space="preserve"><value>Benchmarking…</value></data>
   <data name="Models_BenchmarkResult" xml:space="preserve"><value>RTF {0:F2} on {1}: {2}</value></data>
   <data name="Models_ChooseFileTitle" xml:space="preserve"><value>Choose a whisper.cpp GGML model</value></data>
-  <data name="Models_ChooseFileFilter" xml:space="preserve"><value>Whisper GGML model (*.bin)|*.bin|All files (*.*)|*.*</value></data>
+  <data name="Models_ChooseFileFilter" xml:space="preserve"><value>Speech models (*.bin, *.gguf)|*.bin;*.gguf|All files (*.*)|*.*</value></data>
   <data name="Models_InvalidLanguage" xml:space="preserve"><value>Forced language must be an ISO code like "de" (or empty).</value></data>
   <data name="Models_Checking" xml:space="preserve"><value>Checking model file…</value></data>
   <data name="Models_Added" xml:space="preserve"><value>Added {0}.</value></data>
@@ -209,7 +211,7 @@ Details are in the log folder.</value></data>
   <data name="Api_Model" xml:space="preserve"><value>Model</value></data>
   <data name="Api_Key" xml:space="preserve"><value>API key</value></data>
   <data name="Api_SaveKey" xml:space="preserve"><value>Save key</value></data>
-  <data name="Api_KeyHint" xml:space="preserve"><value>Saving an empty field removes the key. Keys are stored encrypted for your Windows user.</value></data>
+  <data name="Api_KeyHint" xml:space="preserve"><value>Saving an empty field removes the key. Keys are stored encrypted for your macOS user.</value></data>
   <data name="Api_TestConnection" xml:space="preserve"><value>Test connection</value></data>
   <data name="Api_Testing" xml:space="preserve"><value>Testing connection…</value></data>
   <data name="Api_Connected" xml:space="preserve"><value>✔ Connected — round trip {0:F0} ms</value></data>
@@ -274,7 +276,7 @@ Details are in the log folder.</value></data>
   <data name="About_UpdateAvailable" xml:space="preserve"><value>Version {0} is available.</value></data>
   <data name="About_UpToDate" xml:space="preserve"><value>You are running the latest version (or GitHub could not be reached).</value></data>
   <data name="About_Privacy" xml:space="preserve"><value>Privacy</value></data>
-  <data name="About_PrivacyText" xml:space="preserve"><value>In Local mode, audio never leaves this computer: Whisper runs on your CPU/GPU. In API mode, detected speech segments are sent to the provider you configured. API keys are encrypted for your Windows user (DPAPI) and never written to logs or settings.json. Logs never contain caption text unless you turn that on for debugging.</value></data>
+  <data name="About_PrivacyText" xml:space="preserve"><value>In Local mode, audio never leaves this computer: Whisper runs on your CPU/GPU. In API mode, detected speech segments are sent to the provider you configured. API keys are encrypted for your macOS user (DPAPI) and never written to logs or settings.json. Logs never contain caption text unless you turn that on for debugging.</value></data>
   <data name="About_OpenLogs" xml:space="preserve"><value>Open log folder</value></data>
   <data name="About_ExportDiagnostics" xml:space="preserve"><value>Export diagnostics (zip to Desktop)</value></data>
   <data name="About_DiagnosticsSaved" xml:space="preserve"><value>Saved to {0}</value></data>
@@ -397,7 +399,8 @@ Details are in the log folder.</value></data>
   <data name="Ov_LessSettings" xml:space="preserve"><value>Fewer settings</value></data>
   <data name="Ov_TextColor" xml:space="preserve"><value>Text color</value></data>
   <data name="Ov_BackgroundColor" xml:space="preserve"><value>Background color</value></data>
-  <data name="Audio_Microphone" xml:space="preserve"><value>🎤 {0}</value></data>
+  <data name="Audio_App" xml:space="preserve"><value>▣ Only this app: {0}</value></data>
+  <data name="Audio_AppWithSound" xml:space="preserve"><value>🔊 Only this app: {0}</value></data>
   <data name="Ov_Dock" xml:space="preserve"><value>Dock effect (voice pitch)</value></data>
   <data name="Ov_DockSub" xml:space="preserve"><value>Letters swell with the pitch of the voice like icons in the macOS Dock: higher tone = larger letter.</value></data>
   <data name="Ov_Emphasis" xml:space="preserve"><value>Show loudness</value></data>

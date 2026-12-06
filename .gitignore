@@ -491,3 +491,6 @@ models/
 !tests/**/Models/
 !tests/**/Models/**
 artifacts/
+
+# Fetched by scripts/fetch-transcribe.ps1
+/native/

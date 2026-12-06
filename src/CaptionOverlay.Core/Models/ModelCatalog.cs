@@ -94,6 +94,8 @@ public sealed partial class ModelCatalog
             if (remote.Version >= bundled.Version && remote.Models.Count > 0)
             {
                 remote.Source = remoteUrl;
+                // GGUF models belong to this build: keep the bundled ones a remote catalog doesn't know.
+                remote.Models.AddRange(bundled.Models.Where(b => Transcription.LocalTranscribers.IsGguf(b.File) && remote.Find(b.Id) is null));
                 logger.LogInformation("Using remote model catalog v{Version} ({Count} models)", remote.Version, remote.Models.Count);
                 return remote;
             }
@@ -190,7 +192,7 @@ public sealed partial class ModelCatalog
     [GeneratedRegex("^[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*$")]
     private static partial Regex RepoRegex();
 
-    [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9._-]*\.bin$")]
+    [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9._-]*\.(bin|gguf)$")]
     private static partial Regex FileRegex();
 
     [GeneratedRegex(@"\.en([-.]|$)")]

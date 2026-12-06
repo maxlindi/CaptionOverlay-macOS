@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
@@ -15,6 +15,8 @@ Details stehen im Protokollordner.</value></data>
   <!-- Shared -->
   <data name="Common_Advanced" xml:space="preserve"><value>Erweitert</value></data>
   <data name="Common_Cancel" xml:space="preserve"><value>Abbrechen</value></data>
+  <data name="Common_Yes" xml:space="preserve"><value>Ja</value></data>
+  <data name="Common_No" xml:space="preserve"><value>Nein</value></data>
   <data name="Common_Diagnostics" xml:space="preserve"><value>Diagnose</value></data>
   <data name="Common_Error" xml:space="preserve"><value>Fehler</value></data>
   <data name="Common_Open" xml:space="preserve"><value>Öffnen</value></data>
@@ -78,14 +80,14 @@ Details stehen im Protokollordner.</value></data>
   <!-- General -->
   <data name="General_Appearance" xml:space="preserve"><value>Darstellung</value></data>
   <data name="General_UiLanguage" xml:space="preserve"><value>Sprache</value></data>
-  <data name="General_UiLanguageSystem" xml:space="preserve"><value>Windows-Sprache ({0})</value></data>
+  <data name="General_UiLanguageSystem" xml:space="preserve"><value>macOS-Sprache ({0})</value></data>
   <data name="General_Theme" xml:space="preserve"><value>Farbmodus</value></data>
-  <data name="General_ThemeSystem" xml:space="preserve"><value>Windows-Einstellung</value></data>
+  <data name="General_ThemeSystem" xml:space="preserve"><value>macOS-Einstellung</value></data>
   <data name="General_ThemeLight" xml:space="preserve"><value>Hell</value></data>
   <data name="General_ThemeDark" xml:space="preserve"><value>Dunkel</value></data>
   <data name="General_Startup" xml:space="preserve"><value>Start</value></data>
-  <data name="General_StartWithWindows" xml:space="preserve"><value>Mit Windows starten</value></data>
-  <data name="General_StartupEntryStale" xml:space="preserve"><value>„Mit Windows starten“ verweist auf eine ältere Kopie von CaptionOverlay. Öffne Einstellungen → Allgemein, um das zu beheben.</value></data>
+  <data name="General_StartWithWindows" xml:space="preserve"><value>Beim Anmelden starten</value></data>
+  <data name="General_StartupEntryStale" xml:space="preserve"><value>„Beim Anmelden starten“ verweist auf eine ältere Kopie von CaptionOverlay. Öffne Einstellungen → Allgemein, um das zu beheben.</value></data>
   <data name="General_FixStartupEntry" xml:space="preserve"><value>Auf diese Kopie umstellen</value></data>
   <data name="General_StartListening" xml:space="preserve"><value>Beim Start der App sofort zuhören</value></data>
   <data name="General_CheckForUpdates" xml:space="preserve"><value>Hinweis, wenn auf GitHub eine neue Version erscheint (keine automatischen Downloads)</value></data>
@@ -98,7 +100,7 @@ Details stehen im Protokollordner.</value></data>
 
   <!-- Audio -->
   <data name="Audio_Output" xml:space="preserve"><value>Aufgenommene Ausgabe</value></data>
-  <data name="Audio_OutputHint" xml:space="preserve"><value>CaptionOverlay untertitelt alles, was dieses Ausgabegerät abspielt (systemweites Loopback).</value></data>
+  <data name="Audio_OutputHint" xml:space="preserve"><value>Ein Ausgabegerät untertitelt alles, was es abspielt. „Nur diese App“ untertitelt nur dieses Programm, z. B. Telegram, egal auf welchem Gerät; fehlt es, „Aktualisieren“ drücken.</value></data>
   <data name="Audio_FollowDefault" xml:space="preserve"><value>Standardausgabe des Systems folgen</value></data>
   <data name="Audio_CurrentDefault" xml:space="preserve"><value>{0} (aktueller Standard)</value></data>
   <data name="Audio_Vad" xml:space="preserve"><value>Spracherkennung (VAD)</value></data>
@@ -181,7 +183,7 @@ Details stehen im Protokollordner.</value></data>
   <data name="Models_Benchmarking" xml:space="preserve"><value>Benchmark läuft …</value></data>
   <data name="Models_BenchmarkResult" xml:space="preserve"><value>RTF {0:F2} auf {1}: {2}</value></data>
   <data name="Models_ChooseFileTitle" xml:space="preserve"><value>whisper.cpp-GGML-Modell auswählen</value></data>
-  <data name="Models_ChooseFileFilter" xml:space="preserve"><value>Whisper-GGML-Modell (*.bin)|*.bin|Alle Dateien (*.*)|*.*</value></data>
+  <data name="Models_ChooseFileFilter" xml:space="preserve"><value>Sprachmodelle (*.bin, *.gguf)|*.bin;*.gguf|Alle Dateien (*.*)|*.*</value></data>
   <data name="Models_InvalidLanguage" xml:space="preserve"><value>Die feste Sprache muss ein ISO-Code wie „de“ sein (oder leer).</value></data>
   <data name="Models_Checking" xml:space="preserve"><value>Modelldatei wird geprüft …</value></data>
   <data name="Models_Added" xml:space="preserve"><value>{0} hinzugefügt.</value></data>
@@ -205,7 +207,7 @@ Details stehen im Protokollordner.</value></data>
   <data name="Api_Model" xml:space="preserve"><value>Modell</value></data>
   <data name="Api_Key" xml:space="preserve"><value>API-Schlüssel</value></data>
   <data name="Api_SaveKey" xml:space="preserve"><value>Schlüssel speichern</value></data>
-  <data name="Api_KeyHint" xml:space="preserve"><value>Speichern mit leerem Feld entfernt den Schlüssel. Schlüssel werden für deinen Windows-Benutzer verschlüsselt gespeichert.</value></data>
+  <data name="Api_KeyHint" xml:space="preserve"><value>Speichern mit leerem Feld entfernt den Schlüssel. Schlüssel werden für deinen macOS-Benutzer verschlüsselt gespeichert.</value></data>
   <data name="Api_TestConnection" xml:space="preserve"><value>Verbindung testen</value></data>
   <data name="Api_Testing" xml:space="preserve"><value>Verbindung wird getestet …</value></data>
   <data name="Api_Connected" xml:space="preserve"><value>✔ Verbunden – Antwortzeit {0:F0} ms</value></data>
@@ -270,7 +272,7 @@ Details stehen im Protokollordner.</value></data>
   <data name="About_UpdateAvailable" xml:space="preserve"><value>Version {0} ist verfügbar.</value></data>
   <data name="About_UpToDate" xml:space="preserve"><value>Du verwendest die neueste Version (oder GitHub war nicht erreichbar).</value></data>
   <data name="About_Privacy" xml:space="preserve"><value>Datenschutz</value></data>
-  <data name="About_PrivacyText" xml:space="preserve"><value>Im lokalen Modus verlässt der Ton nie diesen Computer: Whisper läuft auf deiner CPU/GPU. Im API-Modus werden erkannte Sprachabschnitte an den eingestellten Anbieter gesendet. API-Schlüssel werden für deinen Windows-Benutzer verschlüsselt (DPAPI) und nie in Protokolle oder settings.json geschrieben. Protokolle enthalten keinen Untertiteltext, außer du schaltest das zur Fehlersuche ein.</value></data>
+  <data name="About_PrivacyText" xml:space="preserve"><value>Im lokalen Modus verlässt der Ton nie diesen Computer: Whisper läuft auf deiner CPU/GPU. Im API-Modus werden erkannte Sprachabschnitte an den eingestellten Anbieter gesendet. API-Schlüssel werden für deinen macOS-Benutzer verschlüsselt (DPAPI) und nie in Protokolle oder settings.json geschrieben. Protokolle enthalten keinen Untertiteltext, außer du schaltest das zur Fehlersuche ein.</value></data>
   <data name="About_OpenLogs" xml:space="preserve"><value>Protokollordner öffnen</value></data>
   <data name="About_ExportDiagnostics" xml:space="preserve"><value>Diagnose exportieren (ZIP auf den Desktop)</value></data>
   <data name="About_DiagnosticsSaved" xml:space="preserve"><value>Gespeichert unter {0}</value></data>
@@ -402,7 +404,8 @@ Details stehen im Protokollordner.</value></data>
   <data name="Ov_LessSettings" xml:space="preserve"><value>Weniger Einstellungen</value></data>
   <data name="Ov_TextColor" xml:space="preserve"><value>Textfarbe</value></data>
   <data name="Ov_BackgroundColor" xml:space="preserve"><value>Hintergrundfarbe</value></data>
-  <data name="Audio_Microphone" xml:space="preserve"><value>🎤 {0}</value></data>
+  <data name="Audio_App" xml:space="preserve"><value>▣ Nur diese App: {0}</value></data>
+  <data name="Audio_AppWithSound" xml:space="preserve"><value>🔊 Nur diese App: {0}</value></data>
   <data name="Ov_Dock" xml:space="preserve"><value>Dock-Effekt (Tonhöhe)</value></data>
   <data name="Ov_DockSub" xml:space="preserve"><value>Buchstaben wachsen mit der Tonhöhe der Stimme wie Icons im macOS-Dock: höherer Ton = größerer Buchstabe.</value></data>
   <data name="Ov_Emphasis" xml:space="preserve"><value>Lautstärke zeigen</value></data>

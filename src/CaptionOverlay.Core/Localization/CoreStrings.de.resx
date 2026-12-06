@@ -8,12 +8,22 @@
   <data name="Pipeline_LoadingModel" xml:space="preserve"><value>Modell wird geladen …</value></data>
   <data name="Pipeline_Paused" xml:space="preserve"><value>Untertitel pausiert</value></data>
   <data name="Pipeline_AudioFailed" xml:space="preserve"><value>Audioverarbeitung fehlgeschlagen: {0}</value></data>
+  <data name="Audio_Microphone" xml:space="preserve"><value>Mikrofon</value></data>
+  <data name="Audio_SystemAudio" xml:space="preserve"><value>Gesamter Systemton</value></data>
+  <data name="Audio_HelperMissing" xml:space="preserve"><value>Der Audio-Helfer (captionaudio) fehlt. App mit scripts/build-mac.sh neu bauen.</value></data>
+  <data name="Audio_CaptureEnded" xml:space="preserve"><value>Die Audioaufnahme wurde unerwartet beendet.</value></data>
+  <data name="Audio_PermissionMissing" xml:space="preserve"><value>macOS blockiert die Audioaufnahme. CaptionOverlay unter Systemeinstellungen > Datenschutz &amp; Sicherheit > Bildschirm- &amp; Systemaudioaufnahme (und Mikrofon) erlauben und die App neu starten.</value></data>
+  <data name="Audio_AppNotRunning" xml:space="preserve"><value>Die gewählte App läuft nicht.</value></data>
+  <data name="Advice_Apple" xml:space="preserve"><value>{0}: Parakeet läuft auf der Apple-GPU (Metal) weit schneller als in Echtzeit und erkennt die Sprache selbst.</value></data>
   <data name="Audio_NoDevice" xml:space="preserve"><value>Kein Audio-Ausgabegerät verfügbar.</value></data>
   <data name="Audio_Capturing" xml:space="preserve"><value>Aufnahme von: {0}</value></data>
+  <data name="Audio_WaitingForApp" xml:space="preserve"><value>Warte, bis {0} läuft …</value></data>
   <data name="Audio_CaptureError" xml:space="preserve"><value>Fehler bei der Audioaufnahme: {0}</value></data>
   <data name="Whisper_ModelNotFound" xml:space="preserve"><value>Modelldatei nicht gefunden: {0}</value></data>
   <data name="Whisper_RuntimeMissing" xml:space="preserve"><value>Die Whisper-Laufzeit (native Bibliotheken im Ordner „runtimes“ neben der App) konnte nicht geladen werden. Entpacke das CaptionOverlay-ZIP noch einmal vollständig.</value></data>
   <data name="Whisper_InvalidModel" xml:space="preserve"><value>Diese Datei konnte nicht als Whisper-GGML-Modell geladen werden. Wähle eine whisper.cpp-Datei „ggml-*.bin“ (Transformers-Dateien .safetensors/.pt werden nicht unterstützt).</value></data>
+  <data name="Gguf_InvalidModel" xml:space="preserve"><value>Diese Datei konnte nicht als GGUF-Sprachmodell geladen werden (unterstützt: für transcribe.cpp umgewandelte Modelle).</value></data>
+  <data name="Gguf_RuntimeMissing" xml:space="preserve"><value>Die Erkennung für GGUF-Modelle (Ordner „transcribe“) fehlt oder konnte nicht starten.</value></data>
   <data name="Transcription_Failed" xml:space="preserve"><value>Transkription fehlgeschlagen: {0}</value></data>
   <data name="Common_NetworkError" xml:space="preserve"><value>Netzwerkfehler: {0}</value></data>
   <data name="Api_InvalidBaseUrl" xml:space="preserve"><value>Ungültige API-Basis-URL: {0}</value></data>

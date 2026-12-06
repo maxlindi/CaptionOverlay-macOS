@@ -1,6 +1,7 @@
-using System.Windows;
-using System.Windows.Media;
-using System.Windows.Media.Animation;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.Media.Immutable;
 
 namespace CaptionOverlay.App.Overlay;
 
@@ -20,10 +21,10 @@ public static class WordEffects
     public static double Scale(double emphasis) => 1 + 0.3 * Math.Clamp(emphasis, -1, 1);
 
     public static FontWeight Weight(FontWeight normal, double emphasis) =>
-        emphasis >= 0.55 && normal.ToOpenTypeWeight() < 800 ? FontWeights.ExtraBold : normal;
+        emphasis >= 0.55 && (int)normal < 800 ? FontWeight.ExtraBold : normal;
 
     /// <summary>Text colour: toward yellow when loud, toward a cool dim tone when quiet.</summary>
-    public static Brush TextBrush(Color normal, double emphasis)
+    public static ImmutableSolidColorBrush TextBrush(Color normal, double emphasis)
     {
         double e = Math.Clamp(emphasis, -1, 1);
         Color c;
@@ -36,44 +37,57 @@ public static class WordEffects
             var cool = Mix(normal, Quiet, -e * 0.5);
             c = Color.FromArgb((byte)(normal.A * (1 + 0.45 * e)), cool.R, cool.G, cool.B);
         }
-        var brush = new SolidColorBrush(c);
-        brush.Freeze();
-        return brush;
+        return new ImmutableSolidColorBrush(c);
     }
 
     public static string PauseDots(double pauseMs) => pauseMs < 500 ? "•" : pauseMs < 900 ? "• •" : "• • •";
 
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Control, List<Anim>> Running = new();
+
     /// <summary>The word pops in at its size: a quick overshoot when loud, a soft settle when quiet; very loud words shake.</summary>
-    public static void Pop(FrameworkElement target, double emphasis)
+    public static void Pop(Control target, double emphasis)
     {
         if (target.RenderTransform is not TransformGroup { Children: [ScaleTransform scale, TranslateTransform shift] })
         {
             scale = new ScaleTransform(1, 1);
             shift = new TranslateTransform();
             target.RenderTransform = new TransformGroup { Children = { scale, shift } };
-            target.RenderTransformOrigin = new Point(0.5, 0.5);
+            target.RenderTransformOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative);
         }
+        var list = Running.GetOrCreateValue(target);
+        foreach (var old in list)
+        {
+            old.Dispose();
+        }
+        list.Clear();
+
         double e = Math.Clamp(emphasis, -1, 1);
         double to = Scale(e);
         double from = e > 0.15 ? to * 0.78 : to * 0.94;
-        IEasingFunction ease = e > 0.15 ? new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 1.3 } : new CubicEase { EasingMode = EasingMode.EaseOut };
-        var grow = new DoubleAnimation(from, to, TimeSpan.FromMilliseconds(e > 0.15 ? 170 : 120)) { EasingFunction = ease };
-        scale.BeginAnimation(ScaleTransform.ScaleXProperty, grow);
-        scale.BeginAnimation(ScaleTransform.ScaleYProperty, grow);
+        Func<double, double> ease = e > 0.15 ? Anim.BackOut(1.3) : Anim.CubicOut;
+        var s = scale;
+        list.Add(Anim.Run(TimeSpan.FromMilliseconds(e > 0.15 ? 170 : 120), ease, t =>
+        {
+            double v = from + (to - from) * t;
+            s.ScaleX = v;
+            s.ScaleY = v;
+        }));
 
         if (e > 0.85)
         {
-            var wobble = new DoubleAnimationUsingKeyFrames { Duration = TimeSpan.FromMilliseconds(240) };
             double[] offsets = [-7, 7, -5, 5, -2, 0];
-            for (int i = 0; i < offsets.Length; i++)
+            double start = shift.X;
+            var sh = shift;
+            list.Add(Anim.Run(TimeSpan.FromMilliseconds(240), null, t =>
             {
-                wobble.KeyFrames.Add(new LinearDoubleKeyFrame(offsets[i], KeyTime.FromPercent((i + 1) / (double)offsets.Length)));
-            }
-            shift.BeginAnimation(TranslateTransform.XProperty, wobble);
+                double pos = t * offsets.Length;
+                int i = Math.Min(offsets.Length - 1, (int)pos);
+                double a = i == 0 ? start : offsets[i - 1];
+                sh.X = a + (offsets[i] - a) * (pos - i);
+            }));
         }
         else
         {
-            shift.BeginAnimation(TranslateTransform.XProperty, null);
             shift.X = 0;
         }
     }

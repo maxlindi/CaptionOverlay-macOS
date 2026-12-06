@@ -1,5 +1,4 @@
 using System.Runtime.InteropServices;
-using Microsoft.Win32;
 
 namespace CaptionOverlay.Core.Diagnostics;
 
@@ -26,131 +25,76 @@ public sealed record HardwareSummary(
 
 public static partial class HardwareInfo
 {
-    private const string DisplayClassKey = @"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}";
-
     private static readonly Lazy<int> PhysicalCores = new(QueryPhysicalCores);
 
     public static int PhysicalCoreCount => PhysicalCores.Value;
 
     public static HardwareSummary Query() => new(PhysicalCoreCount, Environment.ProcessorCount, QueryTotalMemory(), QueryGpus());
 
-    private static int QueryPhysicalCores()
+    private static int QueryPhysicalCores() => SysctlInt("hw.physicalcpu") is > 0 and var n ? (int)n : Environment.ProcessorCount;
+
+    private static long QueryTotalMemory() => SysctlInt("hw.memsize") ?? GC.GetGCMemoryInfo().TotalAvailableMemoryBytes;
+
+    /// <summary>
+    /// Apple Silicon has one GPU that shares the unified memory with the CPU. It always counts as capable: Metal runs
+    /// the models. (Intel Macs report their CPU name and no GPU hint.)
+    /// </summary>
+    private static List<GpuInfo> QueryGpus()
+    {
+        string chip = SysctlString("machdep.cpu.brand_string") ?? "";
+        if (RuntimeInformation.ProcessArchitecture == Architecture.Arm64 || chip.StartsWith("Apple", StringComparison.Ordinal))
+        {
+            return [new GpuInfo(string.IsNullOrEmpty(chip) ? "Apple GPU" : chip + " GPU", "Apple", QueryTotalMemory(), true)];
+        }
+        return [];
+    }
+
+    private static long? SysctlInt(string name)
     {
         try
         {
-            const int relationProcessorCore = 0;
-            uint length = 0;
-            GetLogicalProcessorInformationEx(relationProcessorCore, IntPtr.Zero, ref length);
-            if (length == 0)
+            nuint size = 8;
+            long value = 0;
+            return OperatingSystem.IsMacOS() && sysctlbyname(name, ref value, ref size, IntPtr.Zero, 0) == 0 ? value : null;
+        }
+        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)
+        {
+            return null;
+        }
+    }
+
+    private static string? SysctlString(string name)
+    {
+        try
+        {
+            if (!OperatingSystem.IsMacOS())
             {
-                return Environment.ProcessorCount;
+                return null;
             }
-            IntPtr buffer = Marshal.AllocHGlobal((int)length);
+            nuint size = 0;
+            if (sysctlbyname(name, IntPtr.Zero, ref size, IntPtr.Zero, 0) != 0 || size == 0)
+            {
+                return null;
+            }
+            IntPtr buffer = Marshal.AllocHGlobal((int)size);
             try
             {
-                if (!GetLogicalProcessorInformationEx(relationProcessorCore, buffer, ref length))
-                {
-                    return Environment.ProcessorCount;
-                }
-                int cores = 0;
-                int offset = 0;
-                while (offset < length)
-                {
-                    // SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX: DWORD Relationship; DWORD Size; ...
-                    int size = Marshal.ReadInt32(buffer, offset + 4);
-                    cores++;
-                    offset += size;
-                }
-                return Math.Max(1, cores);
+                return sysctlbyname(name, buffer, ref size, IntPtr.Zero, 0) == 0 ? Marshal.PtrToStringUTF8(buffer) : null;
             }
             finally
             {
                 Marshal.FreeHGlobal(buffer);
             }
         }
-        catch (Exception)
+        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)
         {
-            return Environment.ProcessorCount;
+            return null;
         }
     }
 
-    private static long QueryTotalMemory()
-    {
-        var status = new MemoryStatusEx { Length = (uint)Marshal.SizeOf<MemoryStatusEx>() };
-        return GlobalMemoryStatusEx(ref status) ? (long)status.TotalPhys : 0;
-    }
+    [LibraryImport("libc", EntryPoint = "sysctlbyname", StringMarshalling = StringMarshalling.Utf8)]
+    private static partial int sysctlbyname(string name, ref long value, ref nuint size, IntPtr newValue, nuint newSize);
 
-    private static List<GpuInfo> QueryGpus()
-    {
-        var result = new List<GpuInfo>();
-        try
-        {
-            using var root = Registry.LocalMachine.OpenSubKey(DisplayClassKey);
-            if (root is null)
-            {
-                return result;
-            }
-            foreach (var name in root.GetSubKeyNames().Where(n => n.Length == 4 && n.All(char.IsDigit)))
-            {
-                using var key = root.OpenSubKey(name);
-                if (key?.GetValue("DriverDesc") is not string desc)
-                {
-                    continue;
-                }
-                string deviceId = key.GetValue("MatchingDeviceId") as string ?? "";
-                if (!deviceId.StartsWith("pci", StringComparison.OrdinalIgnoreCase))
-                {
-                    continue; // skip virtual/remote display adapters
-                }
-                long memory = key.GetValue("HardwareInformation.qwMemorySize") switch
-                {
-                    long l => l,
-                    byte[] b when b.Length >= 8 => BitConverter.ToInt64(b, 0),
-                    byte[] b when b.Length >= 4 => BitConverter.ToUInt32(b, 0),
-                    int i => (uint)i,
-                    _ => key.GetValue("HardwareInformation.MemorySize") switch
-                    {
-                        byte[] b when b.Length >= 4 => BitConverter.ToUInt32(b, 0),
-                        int i => (uint)i,
-                        _ => 0,
-                    },
-                };
-                string vendor = deviceId.Contains("ven_10de", StringComparison.OrdinalIgnoreCase) ? "NVIDIA"
-                    : deviceId.Contains("ven_1002", StringComparison.OrdinalIgnoreCase) ? "AMD"
-                    : deviceId.Contains("ven_8086", StringComparison.OrdinalIgnoreCase) ? "Intel"
-                    : "Other";
-                bool discrete = vendor is "NVIDIA" or "AMD"
-                    ? memory >= 1L << 30
-                    : desc.Contains("Arc", StringComparison.OrdinalIgnoreCase) && !desc.Contains("Graphics", StringComparison.OrdinalIgnoreCase);
-                result.Add(new GpuInfo(desc, vendor, memory, discrete));
-            }
-        }
-        catch (Exception)
-        {
-            // Hardware hints are best effort.
-        }
-        return result;
-    }
-
-    [LibraryImport("kernel32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool GetLogicalProcessorInformationEx(int relationshipType, IntPtr buffer, ref uint returnedLength);
-
-    [LibraryImport("kernel32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool GlobalMemoryStatusEx(ref MemoryStatusEx buffer);
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct MemoryStatusEx
-    {
-        public uint Length;
-        public uint MemoryLoad;
-        public ulong TotalPhys;
-        public ulong AvailPhys;
-        public ulong TotalPageFile;
-        public ulong AvailPageFile;
-        public ulong TotalVirtual;
-        public ulong AvailVirtual;
-        public ulong AvailExtendedVirtual;
-    }
+    [LibraryImport("libc", EntryPoint = "sysctlbyname", StringMarshalling = StringMarshalling.Utf8)]
+    private static partial int sysctlbyname(string name, IntPtr value, ref nuint size, IntPtr newValue, nuint newSize);
 }

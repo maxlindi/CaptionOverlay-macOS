@@ -28,3 +28,14 @@ Mikrofon-IDs: `captionoverlay-cli devices`. Settings-Backup vor der Änderung: `
 
 ## Live-Untertitel (ruhig, wie Windows Live Captions)
 Vorläufige Ergebnisse sehen aus wie fertige (kein Grau/Kursiv mehr). Stabilisierung: `OverlayViewModel.StableText` behält die Schreibweise schon gezeigter Wörter (Satzzeichen/Großschreibung der vorderen Wörter ändern sich nicht mehr ständig, nur die letzten zwei Wörter dürfen sich noch ändern, ab dem drittletzten wird die Zeichensetzung einmal übernommen). Neue/geänderte Buchstaben blenden weich ein (`OutlinedTextBlock.FadeIn`, 280 ms, nur Caption-Zeilen), bereits gelesener Text bleibt unverändert stehen.
+
+## Nur eine App abhören (z. B. Telegram)
+Settings > Audio: in der Geräteliste "Nur diese App: <Name>" wählen (🔊 = hat schon Ton gespielt, fehlt sie: "Aktualisieren"). Nimmt nur den Ton dieses Programms samt Unterprozessen auf, egal auf welchem Ausgabegerät; wartet, bis die App läuft. Zurück: "Systemstandard folgen".
+Code: `src/CaptionOverlay.Core/Audio/ProcessLoopbackSource.cs` (NAudio Process-Loopback, ab Windows 10 2004), Settings-Wert `audio.deviceId = "app:<Prozessname>"`.
+
+## Parakeet und andere GGUF-Modelle
+Zweite lokale Erkennung neben Whisper: transcribe.cpp (MIT, Vulkan/CPU) für `*.gguf`. Settings > Modelle: "Parakeet v3" herunterladen > "Verwenden". Erkennt die Sprache selbst (25 europäische Sprachen).
+Vor dem ersten Bauen einmal: `powershell -NoProfile -File scripts/fetch-transcribe.ps1` (legt die Bibliothek nach `native/transcribe`, nicht in Git).
+Code: `Core/Transcription/TranscribeCppTranscriber.cs` (P/Invoke), Weiche `LocalTranscribers.cs`, Katalogeintrag in `catalog/models.json` (bleibt auch bei Online-Katalog erhalten).
+Getestet nur mit Parakeet v3 Q8_0. Vergleich mit Whisper: `C:\ki-machine\projects\stt-vergleich`. Stand vor dem Einbau: `C:\ki-machine
+otes\captionoverlay-stand-vor-parakeet.patch`.

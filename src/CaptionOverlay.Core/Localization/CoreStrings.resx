@@ -8,12 +8,22 @@
   <data name="Pipeline_LoadingModel" xml:space="preserve"><value>Loading model…</value></data>
   <data name="Pipeline_Paused" xml:space="preserve"><value>Captions paused</value></data>
   <data name="Pipeline_AudioFailed" xml:space="preserve"><value>Audio processing failed: {0}</value></data>
+  <data name="Audio_Microphone" xml:space="preserve"><value>Microphone</value></data>
+  <data name="Audio_SystemAudio" xml:space="preserve"><value>All system audio</value></data>
+  <data name="Audio_HelperMissing" xml:space="preserve"><value>The audio helper (captionaudio) is missing. Rebuild the app with scripts/build-mac.sh.</value></data>
+  <data name="Audio_CaptureEnded" xml:space="preserve"><value>Audio capture ended unexpectedly.</value></data>
+  <data name="Audio_PermissionMissing" xml:space="preserve"><value>macOS blocks audio capture. Allow CaptionOverlay under System Settings > Privacy &amp; Security > Screen &amp; System Audio Recording (and Microphone), then restart the app.</value></data>
+  <data name="Audio_AppNotRunning" xml:space="preserve"><value>The selected app is not running.</value></data>
+  <data name="Advice_Apple" xml:space="preserve"><value>{0}: Parakeet runs on the Apple GPU (Metal) much faster than real time and detects the language itself.</value></data>
   <data name="Audio_NoDevice" xml:space="preserve"><value>No audio output device available.</value></data>
   <data name="Audio_Capturing" xml:space="preserve"><value>Capturing: {0}</value></data>
+  <data name="Audio_WaitingForApp" xml:space="preserve"><value>Waiting for {0} to run …</value></data>
   <data name="Audio_CaptureError" xml:space="preserve"><value>Audio capture error: {0}</value></data>
   <data name="Whisper_ModelNotFound" xml:space="preserve"><value>Model file not found: {0}</value></data>
   <data name="Whisper_RuntimeMissing" xml:space="preserve"><value>The Whisper runtime (native libraries in the 'runtimes' folder next to the app) could not be loaded. Re-extract the full CaptionOverlay zip.</value></data>
   <data name="Whisper_InvalidModel" xml:space="preserve"><value>This file could not be loaded as a Whisper GGML model. Pick a whisper.cpp 'ggml-*.bin' file (Transformers .safetensors/.pt files are not supported).</value></data>
+  <data name="Gguf_InvalidModel" xml:space="preserve"><value>This file could not be loaded as a GGUF speech model (supported: models converted for transcribe.cpp).</value></data>
+  <data name="Gguf_RuntimeMissing" xml:space="preserve"><value>The engine for GGUF models (folder "transcribe") is missing or could not start.</value></data>
   <data name="Transcription_Failed" xml:space="preserve"><value>Transcription failed: {0}</value></data>
   <data name="Common_NetworkError" xml:space="preserve"><value>Network error: {0}</value></data>
   <data name="Api_InvalidBaseUrl" xml:space="preserve"><value>Invalid API base URL: {0}</value></data>

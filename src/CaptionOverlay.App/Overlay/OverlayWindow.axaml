@@ -1,0 +1,124 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:CaptionOverlay.App.Overlay"
+        xmlns:l="clr-namespace:CaptionOverlay.App.Localization"
+        x:Class="CaptionOverlay.App.Overlay.OverlayWindow"
+        Title="CaptionOverlay"
+        WindowDecorations="None"
+        TransparencyLevelHint="Transparent"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        CanResize="False"
+        SizeToContent="Manual"
+        Width="800" Height="120"
+        UseLayoutRounding="True">
+    <Window.Styles>
+        <Style Selector="Button.tool">
+            <Setter Property="MinWidth" Value="30" />
+            <Setter Property="Height" Value="26" />
+            <Setter Property="Margin" Value="2,0" />
+            <Setter Property="Padding" Value="6,0" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="Background" Value="#CC303440" />
+            <Setter Property="BorderBrush" Value="#66FFFFFF" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Focusable" Value="False" />
+        </Style>
+        <Style Selector="Border#Panel">
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Border#Panel.edit">
+            <Setter Property="BorderBrush" Value="#FFFFC400" />
+            <Setter Property="Cursor" Value="SizeAll" />
+        </Style>
+    </Window.Styles>
+
+    <Grid x:Name="Root" VerticalAlignment="Bottom">
+        <DockPanel LastChildFill="True">
+            <!-- Edit-mode toolbar -->
+            <Border x:Name="Toolbar" DockPanel.Dock="Top" HorizontalAlignment="Center" Margin="0,0,0,6" Padding="6,4"
+                    CornerRadius="6" Background="#E0202430"
+                    IsVisible="{Binding IsEditMode}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{l:Loc Overlay_ToolbarFont}" Foreground="White" VerticalAlignment="Center" Margin="4,0" />
+                    <Button Classes="tool" Content="−" Command="{Binding DecreaseFontCommand}" ToolTip.Tip="{l:Loc Overlay_SmallerText}" />
+                    <Button Classes="tool" Content="+" Command="{Binding IncreaseFontCommand}" ToolTip.Tip="{l:Loc Overlay_LargerText}" />
+                    <TextBlock Text="{l:Loc Overlay_ToolbarLines}" Foreground="White" VerticalAlignment="Center" Margin="10,0,4,0" />
+                    <Button Classes="tool" Content="−" Command="{Binding FewerLinesCommand}" ToolTip.Tip="{l:Loc Overlay_FewerLines}" />
+                    <TextBlock Text="{Binding LinesShown}" Foreground="White" VerticalAlignment="Center" Margin="4,0" />
+                    <Button Classes="tool" Content="+" Command="{Binding MoreLinesCommand}" ToolTip.Tip="{l:Loc Overlay_MoreLines}" />
+                    <TextBlock Text="{l:Loc Overlay_Background}" Foreground="White" VerticalAlignment="Center" Margin="10,0,4,0" />
+                    <Slider x:Name="OpacitySlider" Width="90" Minimum="0" Maximum="1" VerticalAlignment="Center" Focusable="False"
+                            Value="{Binding BackgroundOpacity}" />
+                    <Button Classes="tool" Content="{l:Loc Overlay_Done}" Margin="10,0,2,0" Command="{Binding DoneCommand}" FontWeight="SemiBold" />
+                </StackPanel>
+            </Border>
+
+            <!-- Caption panel -->
+            <Border x:Name="Panel" CornerRadius="10" BorderThickness="2">
+                <StackPanel>
+                    <!-- Fast Reading: one word at a fixed spot, its pivot letter always in the middle. Own style and background. -->
+                    <Border CornerRadius="10" Padding="18,8" Background="{Binding FrBackgroundBrush}"
+                            IsVisible="{Binding ShowWordBox}">
+                        <Grid x:Name="WordHost" MinHeight="{Binding WordRowMinHeight}" ColumnDefinitions="*,Auto,*">
+                            <local:OutlinedTextBlock Grid.Column="0" NoWrap="True" Text="{Binding WordBefore}" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                                     FontFamily="{Binding FrFontFamily}" FontSize="{Binding FrFontSize}" FontWeight="{Binding WordFontWeight}"
+                                                     Fill="{Binding WordTextBrush}" Stroke="{Binding FrOutlineBrush}" StrokeThickness="{Binding FrOutlineThickness}" />
+                            <local:OutlinedTextBlock Grid.Column="1" NoWrap="True" Margin="{Binding PivotMargin}" Text="{Binding WordPivot}" VerticalAlignment="Bottom"
+                                                     FontFamily="{Binding FrFontFamily}" FontSize="{Binding PivotFontSize}" FontWeight="Bold"
+                                                     Fill="{Binding PivotBrush}" Stroke="{Binding FrOutlineBrush}" StrokeThickness="{Binding FrOutlineThickness}" />
+                            <local:OutlinedTextBlock Grid.Column="2" NoWrap="True" Text="{Binding WordAfter}" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                                                     FontFamily="{Binding FrFontFamily}" FontSize="{Binding FrFontSize}" FontWeight="{Binding WordFontWeight}"
+                                                     Fill="{Binding WordTextBrush}" Stroke="{Binding FrOutlineBrush}" StrokeThickness="{Binding FrOutlineThickness}" />
+                            <!-- Speech pause: dots in the middle where the word would be -->
+                            <local:OutlinedTextBlock Grid.ColumnSpan="3" NoWrap="True" Text="{Binding PauseText}" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.8"
+                                                     FontFamily="{Binding FrFontFamily}" FontSize="{Binding FrFontSize}" FontWeight="Bold"
+                                                     Fill="{Binding FrTextBrush}" Stroke="{Binding FrOutlineBrush}" StrokeThickness="{Binding FrOutlineThickness}" />
+                        </Grid>
+                    </Border>
+                    <!-- Caption lines: committed lines and the in-progress (tentative) line, which becomes committed in place.
+                         RevealDecorator animates lines in and out so the text scrolls instead of jumping. Own style and background. -->
+                    <Border CornerRadius="10" Padding="18,8" Margin="0,4,0,0" Background="{Binding BackgroundBrush}"
+                            IsVisible="{Binding ShowCaptionBox}">
+                        <ItemsControl x:Name="LinesHost" ItemsSource="{Binding Lines}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <local:RevealDecorator IsShown="{Binding IsShown}">
+                                        <local:OutlinedTextBlock Text="{Binding Text}" TextAlignment="Left" Runs="{Binding Runs}" LetterScales="{Binding Scales}" FadeIn="True"
+                                                                 PivotBrush="{Binding $parent[Window].DataContext.PivotBrush}"
+                                                                 HighlightBrush="{Binding $parent[Window].DataContext.WordHighlightBrush}"
+                                                                 FontFamily="{Binding $parent[Window].DataContext.FontFamily}"
+                                                                 FontSize="{Binding $parent[Window].DataContext.FontSize}"
+                                                                 FontWeight="{Binding $parent[Window].DataContext.FontWeight}"
+                                                                 Fill="{Binding $parent[Window].DataContext.TextBrush}"
+                                                                 Stroke="{Binding $parent[Window].DataContext.OutlineBrush}"
+                                                                 StrokeThickness="{Binding $parent[Window].DataContext.OutlineThickness}" />
+                                    </local:RevealDecorator>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Border>
+
+                    <!-- Edit-mode placeholder -->
+                    <StackPanel Margin="18,8" IsVisible="{Binding ShowPlaceholder}">
+                        <local:OutlinedTextBlock Text="{l:Loc Overlay_Placeholder}"
+                                                 FontFamily="{Binding FontFamily}" FontSize="{Binding FontSize}" FontWeight="{Binding FontWeight}"
+                                                 Fill="{Binding TextBrush}" Stroke="{Binding OutlineBrush}" StrokeThickness="{Binding OutlineThickness}" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding StatusText}" Foreground="#FFFFC400" FontSize="12" HorizontalAlignment="Center" Margin="0,4,0,0"
+                               IsVisible="{Binding IsEditMode}" />
+                </StackPanel>
+            </Border>
+        </DockPanel>
+
+        <!-- Resize grips (edit mode) -->
+        <Border x:Name="LeftGrip" HorizontalAlignment="Left" Width="10" Cursor="SizeWestEast" Background="#01FFFFFF"
+                IsVisible="{Binding IsEditMode}" />
+        <Border x:Name="RightGrip" HorizontalAlignment="Right" Width="10" Cursor="SizeWestEast" Background="#01FFFFFF"
+                IsVisible="{Binding IsEditMode}" />
+    </Grid>
+</Window>

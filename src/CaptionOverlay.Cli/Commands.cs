@@ -55,11 +55,11 @@ public static class Commands
 
     private static int Devices()
     {
-        foreach (var d in WasapiLoopbackSource.GetOutputDevices())
+        foreach (var d in MacAudioSource.GetOutputDevices())
         {
             Console.WriteLine($"{(d.IsDefault ? "*" : " ")} {d.Name}\n    {d.Id}");
         }
-        foreach (var d in WasapiLoopbackSource.GetInputDevices())
+        foreach (var d in MacAudioSource.GetInputDevices())
         {
             Console.WriteLine($"{(d.IsDefault ? "*" : " ")} [Mic] {d.Name}\n    {d.Id}");
         }
@@ -77,7 +77,7 @@ public static class Commands
         bool clockStarted = false;
         long lastData = 0;
 
-        await using var source = new WasapiLoopbackSource(args.Get("device"), loggers.CreateLogger<WasapiLoopbackSource>());
+        await using var source = new MacAudioSource(args.Get("device"), loggers.CreateLogger<MacAudioSource>());
         source.StatusChanged += m => Console.Error.WriteLine(m);
         source.SamplesAvailable += chunk =>
         {
@@ -232,14 +232,14 @@ public static class Commands
             // Like the app: local inference yields to other programs unless asked otherwise (for comparisons).
             ProcessPriority.SetBackground(!args.Has("normal-priority"), loggers.CreateLogger("Priority"));
             var main = ResolveModel(args.Get("model") ?? "tiny-q5_1", catalog, store);
-            var final = await LocalWhisperTranscriber.LoadAsync(
+            var final = await LocalTranscribers.LoadAsync(
                 new LocalWhisperOptions { ModelPath = main.Path, DisplayName = main.DisplayName, ForcedLanguage = main.ForceLanguage, EnablePartials = partials },
                 gpu, loggers.CreateLogger<LocalWhisperTranscriber>(), token);
             ITranscriber? partial = null;
             if (args.Get("partial-model") is { } partialId)
             {
                 var pm = ResolveModel(partialId, catalog, store);
-                partial = await LocalWhisperTranscriber.LoadAsync(
+                partial = await LocalTranscribers.LoadAsync(
                     new LocalWhisperOptions { ModelPath = pm.Path, DisplayName = pm.DisplayName, ForcedLanguage = main.ForceLanguage ?? pm.ForceLanguage },
                     gpu, loggers.CreateLogger<LocalWhisperTranscriber>(), token);
             }
@@ -249,7 +249,7 @@ public static class Commands
         var config = new PipelineConfig
         {
             AudioSourceFactory = wav is null
-                ? () => new WasapiLoopbackSource(args.Get("device"), loggers.CreateLogger<WasapiLoopbackSource>())
+                ? () => new MacAudioSource(args.Get("device"), loggers.CreateLogger<MacAudioSource>())
                 : () => new WavFileAudioSource(wav, realtime: args.Has("realtime")),
             VadFactory = args.Has("no-vad") ? null : () => new SileroVad(SileroVad.DefaultModelPath),
             Language = language,
@@ -320,7 +320,7 @@ public static class Commands
     {
         var model = ResolveModel(args.Get("model") ?? throw new CliException("--model is required"), ModelCatalog.LoadBundled(), new ModelStore());
         var sw = Stopwatch.StartNew();
-        await using var t = await LocalWhisperTranscriber.LoadAsync(
+        await using var t = await LocalTranscribers.LoadAsync(
             new LocalWhisperOptions { ModelPath = model.Path, DisplayName = model.DisplayName, ForcedLanguage = model.ForceLanguage },
             args.Has("cpu") ? GpuPreference.CpuOnly : GpuPreference.Auto, loggers.CreateLogger<LocalWhisperTranscriber>(), ct);
         Console.WriteLine($"Loaded {model.DisplayName} in {sw.ElapsedMilliseconds} ms on {t.RuntimeDescription}");

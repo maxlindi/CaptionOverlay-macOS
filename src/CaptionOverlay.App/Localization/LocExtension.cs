@@ -1,9 +1,9 @@
 using System.ComponentModel;
 using System.Globalization;
 using System.Resources;
-using System.Windows;
-using System.Windows.Data;
-using System.Windows.Markup;
+using Avalonia.Data;
+using Avalonia.Data.Converters;
+using Avalonia.Markup.Xaml;
 using CaptionOverlay.Core.Localization;
 
 namespace CaptionOverlay.App.Localization;
@@ -17,7 +17,7 @@ internal static class UiStrings
 /// <summary>Bindable view of <see cref="Loc"/>: bindings to <c>[Key]</c> refresh when the UI language changes.</summary>
 public sealed class LocalizationSource : INotifyPropertyChanged
 {
-    private LocalizationSource() => Loc.CultureChanged += () => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(Binding.IndexerName));
+    private LocalizationSource() => Loc.CultureChanged += () => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs("Item[]"));
 
     public static LocalizationSource Instance { get; } = new();
 
@@ -30,7 +30,6 @@ public sealed class LocalizationSource : INotifyPropertyChanged
 /// <c>{l:Loc Tab_General}</c> → localized text that follows language changes at runtime.
 /// <c>{l:Loc Overlay_Size, Value={Binding OverlayFontSize}}</c> → the text used as a format string for the bound value (e.g. "Size: {0:F0}").
 /// </summary>
-[MarkupExtensionReturnType(typeof(object))]
 public sealed class LocExtension : MarkupExtension
 {
     public LocExtension()
@@ -39,7 +38,6 @@ public sealed class LocExtension : MarkupExtension
 
     public LocExtension(string key) => Key = key;
 
-    [ConstructorArgument("key")]
     public string Key { get; set; } = "";
 
     /// <summary>Optional value inserted into the text as <c>{0}</c>.</summary>
@@ -47,24 +45,24 @@ public sealed class LocExtension : MarkupExtension
 
     public override object ProvideValue(IServiceProvider serviceProvider)
     {
-        var text = new Binding($"[{Key}]") { Source = LocalizationSource.Instance, Mode = BindingMode.OneWay };
+        var text = new Binding($"[{Key}]") { Mode = BindingMode.OneWay, Source = LocalizationSource.Instance };
         if (Value is null)
         {
-            return text.ProvideValue(serviceProvider);
+            return text;
         }
         var multi = new MultiBinding { Converter = FormatConverter.Instance, Mode = BindingMode.OneWay };
         multi.Bindings.Add(text);
         multi.Bindings.Add(Value);
-        return multi.ProvideValue(serviceProvider);
+        return multi;
     }
 
     private sealed class FormatConverter : IMultiValueConverter
     {
         public static readonly FormatConverter Instance = new();
 
-        public object Convert(object[] values, Type targetType, object? parameter, CultureInfo culture)
+        public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture)
         {
-            if (values is not [string format, var value] || value == DependencyProperty.UnsetValue)
+            if (values is not [string format, var value] || value is null || value is BindingNotification)
             {
                 return "";
             }
@@ -77,7 +75,5 @@ public sealed class LocExtension : MarkupExtension
                 return format; // a broken translation must not crash the window
             }
         }
-
-        public object[] ConvertBack(object value, Type[] targetTypes, object? parameter, CultureInfo culture) => throw new NotSupportedException();
     }
 }

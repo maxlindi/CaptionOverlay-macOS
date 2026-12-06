@@ -10,11 +10,16 @@ public static class AppPaths
 
     public static string RoamingDir => RootOverride is { } root
         ? Path.Combine(root, "roaming")
-        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), AppName);
+        : Path.Combine(SupportRoot, AppName);
 
     public static string LocalDir => RootOverride is { } root
         ? Path.Combine(root, "local")
-        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), AppName);
+        : Path.Combine(SupportRoot, AppName, "local");
+
+    // macOS: ~/Library/Application Support/CaptionOverlay (settings) and .../local (models, logs).
+    private static string SupportRoot => OperatingSystem.IsMacOS()
+        ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "Application Support")
+        : Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
 
     public static string SettingsFile => Path.Combine(RoamingDir, "settings.json");
 

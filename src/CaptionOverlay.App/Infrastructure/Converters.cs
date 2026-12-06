@@ -1,19 +1,18 @@
-﻿using System.Globalization;
-using System.Windows;
-using System.Windows.Data;
-using System.Windows.Media;
+using System.Globalization;
+using Avalonia.Data.Converters;
+using Avalonia.Media;
 
 namespace CaptionOverlay.App.Infrastructure;
 
-/// <summary>Collapsed for null / empty strings / false, Visible otherwise.</summary>
+/// <summary>False for null / empty strings / false, true otherwise (bind to IsVisible).</summary>
 public sealed class NullToCollapsedConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value switch
     {
-        null => Visibility.Collapsed,
-        string s when string.IsNullOrWhiteSpace(s) => Visibility.Collapsed,
-        false => Visibility.Collapsed,
-        _ => Visibility.Visible,
+        null => false,
+        string s when string.IsNullOrWhiteSpace(s) => false,
+        false => false,
+        _ => true,
     };
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
@@ -22,29 +21,17 @@ public sealed class NullToCollapsedConverter : IValueConverter
 /// <summary>"#AARRGGBB" / named color → brush (transparent if invalid), for color previews.</summary>
 public sealed class ColorToBrushConverter : IValueConverter
 {
-    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-    {
-        try
-        {
-            if (value is string s && ColorConverter.ConvertFromString(s) is Color c)
-            {
-                return new SolidColorBrush(c);
-            }
-        }
-        catch (FormatException)
-        {
-        }
-        return Brushes.Transparent;
-    }
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is string s && Color.TryParse(s, out var c) ? new SolidColorBrush(c) : Brushes.Transparent;
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }
 
-/// <summary>Visible when the bound value equals the parameter (used for wizard steps).</summary>
+/// <summary>True when the bound value equals the parameter (used for wizard steps).</summary>
 public sealed class EqualsToVisibleConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-        string.Equals(value?.ToString(), parameter?.ToString(), StringComparison.Ordinal) ? Visibility.Visible : Visibility.Collapsed;
+        string.Equals(value?.ToString(), parameter?.ToString(), StringComparison.Ordinal);
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }

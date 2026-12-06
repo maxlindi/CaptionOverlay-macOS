@@ -1,0 +1,218 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:CaptionOverlay.App.Settings">
+    <!-- Brushes (light/dark), text classes, "inset grouped" cards, switch and segmented control. Names are prefixed "Co". -->
+    <Styles.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="CoWindowBrush" Color="#FFF2F2F7" />
+                    <SolidColorBrush x:Key="CoLayerBrush" Color="#FFE5E5EA" />
+                    <SolidColorBrush x:Key="CoCardBrush" Color="#FFFFFFFF" />
+                    <SolidColorBrush x:Key="CoCardStrokeBrush" Color="#22000000" />
+                    <SolidColorBrush x:Key="CoDividerBrush" Color="#18000000" />
+                    <SolidColorBrush x:Key="CoTextPrimaryBrush" Color="#FF1C1C1E" />
+                    <SolidColorBrush x:Key="CoTextSecondaryBrush" Color="#FF6E6E73" />
+                    <SolidColorBrush x:Key="CoSubtleHoverBrush" Color="#10000000" />
+                    <SolidColorBrush x:Key="CoControlFillBrush" Color="#1E767680" />
+                    <SolidColorBrush x:Key="CoCautionBackgroundBrush" Color="#FFFFF4CE" />
+                    <SolidColorBrush x:Key="CoCautionBrush" Color="#FF9D5D00" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="CoWindowBrush" Color="#FF1E1E20" />
+                    <SolidColorBrush x:Key="CoLayerBrush" Color="#FF2A2A2D" />
+                    <SolidColorBrush x:Key="CoCardBrush" Color="#FF2C2C2E" />
+                    <SolidColorBrush x:Key="CoCardStrokeBrush" Color="#33FFFFFF" />
+                    <SolidColorBrush x:Key="CoDividerBrush" Color="#18FFFFFF" />
+                    <SolidColorBrush x:Key="CoTextPrimaryBrush" Color="#FFFFFFFF" />
+                    <SolidColorBrush x:Key="CoTextSecondaryBrush" Color="#FFABABB0" />
+                    <SolidColorBrush x:Key="CoSubtleHoverBrush" Color="#14FFFFFF" />
+                    <SolidColorBrush x:Key="CoControlFillBrush" Color="#3D767680" />
+                    <SolidColorBrush x:Key="CoCautionBackgroundBrush" Color="#FF433519" />
+                    <SolidColorBrush x:Key="CoCautionBrush" Color="#FFFCE100" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+
+            <!-- One line of a card: title (+ explanation) left, control right. -->
+            <ControlTheme x:Key="{x:Type local:SettingRow}" TargetType="local:SettingRow">
+                <Setter Property="Focusable" Value="False" />
+                <Setter Property="IsTabStop" Value="False" />
+                <Setter Property="Template">
+                    <ControlTemplate>
+                        <Border x:Name="Line" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource CoDividerBrush}" Padding="16,0" MinHeight="48">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" MinWidth="150" SharedSizeGroup="SettingTitle" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,8,16,8">
+                                    <TextBlock Text="{TemplateBinding Title}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{TemplateBinding Subtitle}" FontSize="12" TextWrapping="Wrap" MaxWidth="260"
+                                               Foreground="{DynamicResource CoTextSecondaryBrush}"
+                                               IsVisible="{TemplateBinding Subtitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                </StackPanel>
+                                <ContentPresenter Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Stretch" Margin="0,6"
+                                                  Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
+                            </Grid>
+                        </Border>
+                    </ControlTemplate>
+                </Setter>
+                <Style Selector="^:first /template/ Border#Line">
+                    <Setter Property="BorderThickness" Value="0" />
+                </Style>
+            </ControlTheme>
+
+            <!-- iOS-style switch -->
+            <ControlTheme x:Key="Switch" TargetType="ToggleButton">
+                <Setter Property="HorizontalAlignment" Value="Right" />
+                <Setter Property="Focusable" Value="False" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Template">
+                    <ControlTemplate>
+                        <Border x:Name="Track" Width="46" Height="28" CornerRadius="14" Background="#66808080">
+                            <Border x:Name="Thumb" Width="24" Height="24" CornerRadius="12" Background="White" HorizontalAlignment="Left"
+                                    Margin="2,0,0,0" BoxShadow="0 1 3 0 #59000000">
+                                <Border.Transitions>
+                                    <Transitions>
+                                        <ThicknessTransition Property="Margin" Duration="0:0:0.15" />
+                                    </Transitions>
+                                </Border.Transitions>
+                            </Border>
+                        </Border>
+                    </ControlTemplate>
+                </Setter>
+                <Style Selector="^:checked /template/ Border#Track">
+                    <Setter Property="Background" Value="#FF34C759" />
+                </Style>
+                <Style Selector="^:checked /template/ Border#Thumb">
+                    <Setter Property="Margin" Value="20,0,0,0" />
+                </Style>
+            </ControlTheme>
+        </ResourceDictionary>
+    </Styles.Resources>
+
+    <!-- General look -->
+    <Style Selector="TabItem">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="MinHeight" Value="32" />
+    </Style>
+    <Style Selector="CheckBox">
+        <Setter Property="Margin" Value="0,2" />
+    </Style>
+    <Style Selector="ComboBox">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Slider">
+        <Setter Property="Margin" Value="0,2" />
+    </Style>
+
+    <!-- Text classes -->
+    <Style Selector="TextBlock.SectionHeader">
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Margin" Value="0,14,0,6" />
+    </Style>
+    <Style Selector="TextBlock.FieldLabel">
+        <Setter Property="Margin" Value="0,10,0,3" />
+    </Style>
+    <Style Selector="TextBlock.Hint">
+        <Setter Property="Foreground" Value="{DynamicResource CoTextSecondaryBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Margin" Value="0,3,0,3" />
+    </Style>
+    <Style Selector="TextBlock.GroupCaption">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource CoTextSecondaryBrush}" />
+        <Setter Property="Margin" Value="14,20,0,6" />
+    </Style>
+    <Style Selector="TextBlock.GroupFootnote">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{DynamicResource CoTextSecondaryBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Margin" Value="14,6,14,0" />
+    </Style>
+    <Style Selector="TextBlock.PageTitle">
+        <Setter Property="FontSize" Value="20" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Margin" Value="2,22,0,0" />
+    </Style>
+    <!-- Value to the right of a slider. -->
+    <Style Selector="TextBlock.ValueText">
+        <Setter Property="DockPanel.Dock" Value="Right" />
+        <Setter Property="Width" Value="124" />
+        <Setter Property="TextAlignment" Value="Right" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{DynamicResource CoTextSecondaryBrush}" />
+    </Style>
+
+    <!-- Boxes -->
+    <Style Selector="Border.Card">
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CoCardStrokeBrush}" />
+        <Setter Property="Background" Value="{DynamicResource CoCardBrush}" />
+        <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="Border.WarningBox">
+        <Setter Property="Background" Value="{DynamicResource CoCautionBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CoCautionBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Padding" Value="8,6" />
+        <Setter Property="Margin" Value="0,6" />
+    </Style>
+    <Style Selector="Border.Badge">
+        <Setter Property="CornerRadius" Value="3" />
+        <Setter Property="Padding" Value="5,0" />
+        <Setter Property="Margin" Value="8,0,0,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- Segmented control: a ListBox that looks like one pill with a raised selected segment. -->
+    <Style Selector="ListBox.Segmented">
+        <Setter Property="Background" Value="{DynamicResource CoControlFillBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="3" />
+        <Setter Property="ItemsPanel">
+            <ItemsPanelTemplate>
+                <UniformGrid Rows="1" />
+            </ItemsPanelTemplate>
+        </Setter>
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border CornerRadius="10" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                    <ItemsPresenter ItemsPanel="{TemplateBinding ItemsPanel}" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="ListBox.Segmented > ListBoxItem">
+        <Setter Property="Padding" Value="8,7" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Foreground" Value="{DynamicResource CoTextPrimaryBrush}" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border x:Name="Seg" CornerRadius="8" Background="Transparent" Padding="{TemplateBinding Padding}">
+                    <ContentPresenter x:Name="SegContent" Foreground="{TemplateBinding Foreground}" Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="ListBox.Segmented > ListBoxItem:pointerover /template/ Border#Seg">
+        <Setter Property="Background" Value="{DynamicResource CoSubtleHoverBrush}" />
+    </Style>
+    <Style Selector="ListBox.Segmented > ListBoxItem:selected">
+        <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="ListBox.Segmented > ListBoxItem:selected /template/ Border#Seg">
+        <Setter Property="Background" Value="#FF6B6B72" />
+        <Setter Property="BoxShadow" Value="0 1 4 0 #4D000000" />
+    </Style>
+    <Style Selector="ListBox.Segmented > ListBoxItem:selected:pointerover /template/ Border#Seg">
+        <Setter Property="Background" Value="#FF6B6B72" />
+    </Style>
+</Styles>

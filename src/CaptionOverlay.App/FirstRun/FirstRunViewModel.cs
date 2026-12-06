@@ -1,5 +1,5 @@
 using System.Collections.ObjectModel;
-using System.Windows;
+using Avalonia.Threading;
 using CaptionOverlay.App.Settings;
 using CaptionOverlay.Core.Diagnostics;
 using CaptionOverlay.Core.Models;
@@ -206,7 +206,7 @@ public sealed partial class FirstRunViewModel : ObservableObject, IDisposable
         _app.Downloader.Enqueue(entry);
     }
 
-    private void OnProgress(DownloadProgress p) => Application.Current.Dispatcher.InvokeAsync(() =>
+    private void OnProgress(DownloadProgress p) => Dispatcher.UIThread.Post(() =>
     {
         if (p.ModelId != SelectedModelId || Step != 2)
         {
@@ -236,7 +236,7 @@ public sealed partial class FirstRunViewModel : ObservableObject, IDisposable
         BenchmarkText = Loc.Get("Wizard_RunningBenchmark");
         try
         {
-            await using var t = await LocalWhisperTranscriber.LoadAsync(new LocalWhisperOptions { ModelPath = model.Path }, _app.Settings.Engine.Gpu);
+            await using var t = await LocalTranscribers.LoadAsync(new LocalWhisperOptions { ModelPath = model.Path }, _app.Settings.Engine.Gpu);
             var r = await ModelAdvisor.BenchmarkAsync(t);
             BenchmarkText = Loc.Format("Wizard_BenchmarkResult", r.RealTimeFactor, r.Runtime, r.RatingText);
         }

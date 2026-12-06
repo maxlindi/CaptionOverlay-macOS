@@ -1,7 +1,8 @@
 ﻿using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
-using System.Windows.Media;
+using Avalonia.Media;
+using Avalonia.Threading;
 using CaptionOverlay.App.Infrastructure;
 using CaptionOverlay.App.Models;
 using CaptionOverlay.Core;
@@ -64,6 +65,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     private bool _loading = true;
     private Choice? _selectedApiModel;
     private CancellationTokenSource? _modelsCts;
+    private int _devicesGeneration;
 
     public SettingsViewModel(AppController app)
     {
@@ -75,7 +77,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         _app.EngineSettingsChanged += OnEngineChangedOutside;
         Loc.CultureChanged += OnCultureChanged;
 
-        FontFamilies = [.. Fonts.SystemFontFamilies.Select(f => f.Source).Order(StringComparer.CurrentCultureIgnoreCase)];
+        FontFamilies = [.. FontManager.Current.SystemFonts.Select(f => f.Name).Distinct().Order(StringComparer.CurrentCultureIgnoreCase)];
         CaptionStyle = new OverlayStyleViewModel { FontFamilies = FontFamilies };
         FastStyle = new OverlayStyleViewModel { FontFamilies = FontFamilies };
         CommonStyle = new OverlayStyleViewModel { FontFamilies = FontFamilies };
@@ -636,25 +638,62 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     private void RefreshDevices()
     {
         string? current = AudioDeviceId;
+        bool wasLoading = _loading;
+        _loading = true; // clearing the list must not write a lost selection back to the settings
         Devices.Clear();
         Devices.Add(Choice.Localized("", "Audio_FollowDefault"));
         try
         {
-            foreach (var d in WasapiLoopbackSource.GetOutputDevices())
+            foreach (var d in MacAudioSource.GetOutputDevices())
             {
-                Devices.Add(new Choice(d.Id, () => d.IsDefault ? Loc.Format("Audio_CurrentDefault", d.Name) : d.Name));
+                Devices.Add(new Choice(d.Id, () => d.IsDefault && d.Id != MacAudioSource.SystemId ? Loc.Format("Audio_CurrentDefault", d.Name) : d.Name));
             }
-            foreach (var d in WasapiLoopbackSource.GetInputDevices())
+            foreach (var d in MacAudioSource.GetInputDevices())
             {
-                Devices.Add(new Choice(d.Id, () => Loc.Format("Audio_Microphone", d.IsDefault ? Loc.Format("Audio_CurrentDefault", d.Name) : d.Name)));
+                Devices.Add(new Choice(d.Id, () => d.Name));
             }
         }
         catch (Exception)
         {
             // Audio service unavailable: keep only the default entry.
         }
+        AudioDeviceId = null;
+        AudioDeviceId = current;
+        _loading = wasLoading;
+        _ = LoadAudioAppsAsync(++_devicesGeneration);
+    }
+
+    /// <summary>Single programs (only their sound), e.g. a messenger playing a group's voice messages; asked from the audio helper.</summary>
+    private async Task LoadAudioAppsAsync(int generation)
+    {
+        IReadOnlyList<AudioAppInfo> apps = [];
+        try
+        {
+            apps = await MacAudioSource.GetApplicationsAsync();
+        }
+        catch (Exception)
+        {
+            // Helper missing or no permission: no program list.
+        }
+        if (generation != _devicesGeneration)
+        {
+            return; // a newer refresh is running
+        }
+        string? current = AudioDeviceId;
         bool wasLoading = _loading;
         _loading = true;
+        foreach (var a in apps)
+        {
+            string name = a.Name;
+            Devices.Add(new Choice(MacAudioSource.AppPrefix + a.BundleId, () => Loc.Format("Audio_AppWithSound", name)));
+        }
+        // A chosen program that is not running right now stays selectable.
+        if (MacAudioSource.IsAppId(current) && !Devices.Any(d => d.Value == current))
+        {
+            string name = current![MacAudioSource.AppPrefix.Length..];
+            Devices.Add(new Choice(current, () => Loc.Format("Audio_App", name)));
+        }
+        AudioDeviceId = null;
         AudioDeviceId = current;
         _loading = wasLoading;
     }
@@ -790,7 +829,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     /// UI language changed: XAML text follows by itself ({l:Loc}); re-translate choice labels in place and re-read
     /// every computed text. Deferred, because the change arrives from inside the language ComboBox's selection update.
     /// </summary>
-    private void OnCultureChanged() => System.Windows.Application.Current.Dispatcher.BeginInvoke(() =>
+    private void OnCultureChanged() => Dispatcher.UIThread.Post(() =>
     {
         foreach (var choice in Languages.Concat(UiLanguageChoices).Concat(ThemeChoices).Concat(TranscriptSplitChoices).Concat(ApiProviders).Concat(EngineModes)
                      .Concat(GpuChoices).Concat(Devices).Concat(PartialModelChoices).Concat(ApiModelChoices))

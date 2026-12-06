@@ -1,8 +1,9 @@
 ﻿using System.ComponentModel;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Threading;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Threading;
 using CaptionOverlay.App.Overlay;
 using CaptionOverlay.Core.Prosody;
 using CaptionOverlay.Core.Settings;
@@ -20,6 +21,8 @@ public sealed class OverlayPreview : Border
 
     private readonly DispatcherTimer _timer = new();
     private readonly Viewbox _fit = new() { Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 12, 16, 12) };
+    private readonly ContentControl _slot = new() { HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch };
+    private bool _attached;
     private string[][] _sentences = [];
     private int _sentence;
     private int _word = 1;
@@ -33,35 +36,62 @@ public sealed class OverlayPreview : Border
         CornerRadius = new CornerRadius(8);
         ClipToBounds = true;
         Background = Backdrop();
-        Child = _fit;
+        // A bright patch on top of the dim backdrop, so transparent and semi-transparent text backgrounds are visible.
+        var light = new Border
+        {
+            IsHitTestVisible = false,
+            Background = new RadialGradientBrush
+            {
+                Center = new RelativePoint(0.78, 0.3, RelativeUnit.Relative),
+                GradientOrigin = new RelativePoint(0.78, 0.3, RelativeUnit.Relative),
+                RadiusX = RelativeScalar.Parse("40%"),
+                RadiusY = RelativeScalar.Parse("60%"),
+                GradientStops = [new GradientStop(Color.FromArgb(0x90, 0xFF, 0xE0, 0x9A), 0), new GradientStop(Colors.Transparent, 1)],
+            },
+        };
+        _slot.Content = _fit;
+        Child = new Grid { Children = { light, _slot } };
         _timer.Tick += (_, _) => Tick();
-        Loaded += (_, _) => Attach();
-        Unloaded += (_, _) => Detach();
-        IsVisibleChanged += (_, _) => UpdateTimer();
     }
 
-    private static Brush Backdrop()
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
-        // A dim "video" backdrop with a bright patch, so transparent and semi-transparent text backgrounds are visible.
-        var sky = new LinearGradientBrush(Color.FromRgb(0x1E, 0x2A, 0x44), Color.FromRgb(0x3D, 0x5A, 0x6C), 45);
-        var light = new RadialGradientBrush(Color.FromArgb(0x90, 0xFF, 0xE0, 0x9A), Colors.Transparent)
-        {
-            Center = new Point(0.78, 0.3),
-            GradientOrigin = new Point(0.78, 0.3),
-            RadiusX = 0.4,
-            RadiusY = 0.6,
-        };
-        var group = new DrawingBrush(new DrawingGroup
-        {
-            Children =
-            {
-                new GeometryDrawing(sky, null, new RectangleGeometry(new Rect(0, 0, 1, 1))),
-                new GeometryDrawing(light, null, new RectangleGeometry(new Rect(0, 0, 1, 1))),
-            },
-        }) { Stretch = Stretch.Fill };
-        group.Freeze();
-        return group;
+        base.OnAttachedToVisualTree(e);
+        _attached = true;
+        Attach();
     }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        _attached = false;
+        Detach();
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (!_attached)
+        {
+            return;
+        }
+        if (change.Property == DataContextProperty)
+        {
+            Attach();
+        }
+        else if (change.Property == IsVisibleProperty)
+        {
+            UpdateTimer();
+        }
+    }
+
+    private static IBrush Backdrop() =>
+        new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+            EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
+            GradientStops = [new GradientStop(Color.FromRgb(0x1E, 0x2A, 0x44), 0), new GradientStop(Color.FromRgb(0x3D, 0x5A, 0x6C), 1)],
+        };
 
     private void Attach()
     {
@@ -136,7 +166,7 @@ public sealed class OverlayPreview : Border
 
     private void UpdateTimer()
     {
-        if (_vm is null || !IsVisible)
+        if (_vm is null || !IsEffectivelyVisible)
         {
             _timer.Stop();
             return;
@@ -150,6 +180,10 @@ public sealed class OverlayPreview : Border
     private void Tick()
     {
         if (_sentences.Length == 0)
+        {
+            return;
+        }
+        if (!IsEffectivelyVisible)
         {
             return;
         }
@@ -197,7 +231,7 @@ public sealed class OverlayPreview : Border
             // Caption only: the running text fills the preview from the top left, as it flows in the real overlay.
             var box = BuildCaptionBox();
             box.Margin = new Thickness(12);
-            Child = box;
+            _slot.Content = box;
             return;
         }
         var stack = new StackPanel { Width = 900, HorizontalAlignment = HorizontalAlignment.Center };
@@ -213,7 +247,7 @@ public sealed class OverlayPreview : Border
             stack.Children.Add(BuildWordBox());
         }
         _fit.Child = stack;
-        Child = _fit;
+        _slot.Content = _fit;
     }
 
     private Border BuildWordBox()
@@ -233,7 +267,7 @@ public sealed class OverlayPreview : Border
         var (before, pivot, after) = PivotLayout.Split(shown);
 
         var family = new FontFamily(st.FontFamily);
-        var weight = WordEffects.Weight(FontWeight.FromOpenTypeWeight(Math.Clamp((int)st.FontWeight, 100, 950)), emphasis);
+        var weight = WordEffects.Weight((FontWeight)Math.Clamp((int)st.FontWeight, 100, 950), emphasis);
         var textColor = OverlayViewModel.ParseBrush(st.TextColor, Colors.White);
         var fill = WordEffects.TextBrush(textColor.Color, emphasis);
         var stroke = OverlayViewModel.ParseBrush(st.OutlineColor, Colors.Black);
@@ -243,7 +277,7 @@ public sealed class OverlayPreview : Border
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        OutlinedTextBlock Part(string text, double size, FontWeight w, Brush f, int column, HorizontalAlignment h)
+        OutlinedTextBlock Part(string text, double size, FontWeight w, IBrush f, int column, HorizontalAlignment h)
         {
             var block = new OutlinedTextBlock
             {
@@ -253,14 +287,14 @@ public sealed class OverlayPreview : Border
             Grid.SetColumn(block, column);
             return block;
         }
-        var mid = Part(pivot, pivotSize, FontWeights.Bold, OverlayViewModel.ParseBrush(_vm.OverlayPivotColor, Color.FromRgb(0xFF, 0x5A, 0x4D)), 1, HorizontalAlignment.Stretch);
+        var mid = Part(pivot, pivotSize, FontWeight.Bold, OverlayViewModel.ParseBrush(_vm.OverlayPivotColor, Color.FromRgb(0xFF, 0x5A, 0x4D)), 1, HorizontalAlignment.Stretch);
         mid.Margin = PivotLayout.Margin(st.FontSize, pivotSize, _vm.OverlayPivotSpacing, st.OutlineThickness);
         grid.Children.Add(Part(before, st.FontSize, weight, fill, 0, HorizontalAlignment.Right));
         grid.Children.Add(mid);
         grid.Children.Add(Part(after, st.FontSize, weight, fill, 2, HorizontalAlignment.Left));
         if (_beat)
         {
-            var dots = Part(WordEffects.PauseDots(650), st.FontSize, FontWeights.Bold, textColor, 0, HorizontalAlignment.Center);
+            var dots = Part(WordEffects.PauseDots(650), st.FontSize, FontWeight.Bold, textColor, 0, HorizontalAlignment.Center);
             dots.Opacity = 0.8;
             dots.VerticalAlignment = VerticalAlignment.Center;
             Grid.SetColumnSpan(dots, 3);
@@ -327,9 +361,9 @@ public sealed class OverlayPreview : Border
                 HighlightBrush = new SolidColorBrush(Color.FromArgb(0x55, 0xFF, 0xFF, 0xFF)),
                 FontFamily = new FontFamily(st.FontFamily),
                 FontSize = st.FontSize,
-                FontWeight = FontWeight.FromOpenTypeWeight(Math.Clamp((int)st.FontWeight, 100, 950)),
+                FontWeight = (FontWeight)Math.Clamp((int)st.FontWeight, 100, 950),
                 TextAlignment = TextAlignment.Left,
-                FontStyle = tentative ? FontStyles.Italic : FontStyles.Normal,
+                FontStyle = tentative ? FontStyle.Italic : FontStyle.Normal,
                 Opacity = tentative ? 0.72 : 1,
                 Fill = OverlayViewModel.ParseBrush(st.TextColor, Colors.White),
                 Stroke = OverlayViewModel.ParseBrush(st.OutlineColor, Colors.Black),

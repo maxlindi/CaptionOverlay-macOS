@@ -5,6 +5,14 @@ Full license texts are available at the linked project pages.
   Copyright (c) .NET Foundation and Contributors. MIT License.
   https://github.com/dotnet/runtime  https://github.com/dotnet/wpf
 
+transcribe.cpp (folder "transcribe", engine for GGUF models, bundled with ggml)
+  Copyright (c) The transcribe.cpp authors. MIT License; further notices in transcribe/licenses.
+  https://github.com/handy-computer/transcribe.cpp
+
+NVIDIA Parakeet (model weights)
+  Downloaded by the user, not bundled. CC-BY-4.0.
+  https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3
+
 whisper.cpp / ggml
   Copyright (c) 2023-2026 The ggml authors. MIT License.
   https://github.com/ggml-org/whisper.cpp

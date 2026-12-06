@@ -1,8 +1,8 @@
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Media.Animation;
-using System.Windows.Threading;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 
 namespace CaptionOverlay.App.Overlay;
 
@@ -15,21 +15,20 @@ public sealed class RevealDecorator : Decorator
 {
     public static readonly TimeSpan Duration = TimeSpan.FromMilliseconds(350);
 
-    public const int FrameRate = 60;
-
-    public static readonly DependencyProperty IsShownProperty = DependencyProperty.Register(
-        nameof(IsShown), typeof(bool), typeof(RevealDecorator),
-        new FrameworkPropertyMetadata(true, FrameworkPropertyMetadataOptions.AffectsMeasure, (d, _) => ((RevealDecorator)d).OnIsShownChanged()));
+    public static readonly StyledProperty<bool> IsShownProperty = AvaloniaProperty.Register<RevealDecorator, bool>(nameof(IsShown), true);
 
     /// <summary>The height currently shown (animated towards the child's height, or 0 when hidden); NaN = follow directly.</summary>
-    public static readonly DependencyProperty DisplayHeightProperty = DependencyProperty.Register(
-        nameof(DisplayHeight), typeof(double), typeof(RevealDecorator),
-        new FrameworkPropertyMetadata(double.NaN, FrameworkPropertyMetadataOptions.AffectsMeasure));
+    public static readonly StyledProperty<double> DisplayHeightProperty = AvaloniaProperty.Register<RevealDecorator, double>(nameof(DisplayHeight), double.NaN);
 
-    // Ease-out: the movement starts right away and settles gently (ease-in-out bunched it into ~100 ms mid-way).
-    private static readonly IEasingFunction Ease = new QuadraticEase { EasingMode = EasingMode.EaseOut };
     private readonly TranslateTransform _offset = new();
     private double _target = double.NaN;
+    private Anim? _heightAnim;
+
+    static RevealDecorator()
+    {
+        AffectsMeasure<RevealDecorator>(IsShownProperty, DisplayHeightProperty);
+        IsShownProperty.Changed.AddClassHandler<RevealDecorator>((d, _) => d.OnIsShownChanged());
+    }
 
     public RevealDecorator()
     {
@@ -43,7 +42,7 @@ public sealed class RevealDecorator : Decorator
         }
     }
 
-    /// <summary>Overlay setting "Animate line changes" (on by default, independent of the Windows animation setting).</summary>
+    /// <summary>Overlay setting "Animate line changes" (on by default, independent of the system animation setting).</summary>
     public static bool Enabled { get; set; } = true;
 
     /// <summary>
@@ -54,13 +53,13 @@ public sealed class RevealDecorator : Decorator
 
     public bool IsShown
     {
-        get => (bool)GetValue(IsShownProperty);
+        get => GetValue(IsShownProperty);
         set => SetValue(IsShownProperty, value);
     }
 
     public double DisplayHeight
     {
-        get => (double)GetValue(DisplayHeightProperty);
+        get => GetValue(DisplayHeightProperty);
         set => SetValue(DisplayHeightProperty, value);
     }
 
@@ -82,12 +81,11 @@ public sealed class RevealDecorator : Decorator
             if (Enabled && !double.IsNaN(DisplayHeight))
             {
                 // Start after this layout pass (changing an animated property inside Measure would re-enter layout).
-                Dispatcher.BeginInvoke(DispatcherPriority.Render, () => BeginAnimation(DisplayHeightProperty,
-                    Animation(target)));
+                Dispatcher.UIThread.Post(() => AnimateHeight(target), DispatcherPriority.Render);
             }
             else
             {
-                BeginAnimation(DisplayHeightProperty, null);
+                _heightAnim?.Dispose();
                 DisplayHeight = double.NaN;
             }
         }
@@ -108,6 +106,17 @@ public sealed class RevealDecorator : Decorator
         return arrangeSize;
     }
 
+    private void AnimateHeight(double to)
+    {
+        _heightAnim?.Dispose();
+        if (!Enabled || double.IsNaN(DisplayHeight))
+        {
+            return;
+        }
+        double from = DisplayHeight;
+        _heightAnim = Anim.Run(Duration, Anim.QuadOut, t => DisplayHeight = from + (to - from) * t);
+    }
+
     private void OnIsShownChanged()
     {
         if (IsLoaded)
@@ -120,35 +129,23 @@ public sealed class RevealDecorator : Decorator
     {
         if (!Enabled)
         {
-            BeginAnimation(OpacityProperty, null);
-            Opacity = to;
+            Anim.SetOpacity(this, to);
             return;
         }
         // From the current (possibly mid-animation) value, so reversing halfway does not jump.
-        BeginAnimation(OpacityProperty, Animation(to));
-    }
-
-    /// <summary>
-    /// Capped at 60 fps: an overlay animation otherwise renders at the monitor rate (240 Hz here). With the cap, another
-    /// program rendering at 240 Hz had about a third fewer frame hitches while the overlay animated (ADR-023).
-    /// </summary>
-    private static DoubleAnimation Animation(double to)
-    {
-        var animation = new DoubleAnimation(to, Duration) { EasingFunction = Ease };
-        Timeline.SetDesiredFrameRate(animation, FrameRate);
-        return animation;
+        Anim.Opacity(this, to, Duration, Anim.QuadOut);
     }
 
     /// <summary>Invalidates the measure of every decorator below <paramref name="root"/> (after toggling <see cref="MeasureFinalLayout"/>).</summary>
-    public static void InvalidateAll(DependencyObject root)
+    public static void InvalidateAll(Visual root)
     {
         if (root is RevealDecorator decorator)
         {
             decorator.InvalidateMeasure();
         }
-        for (int i = 0, n = VisualTreeHelper.GetChildrenCount(root); i < n; i++)
+        foreach (var child in root.GetVisualChildren())
         {
-            InvalidateAll(VisualTreeHelper.GetChild(root, i));
+            InvalidateAll(child);
         }
     }
 }

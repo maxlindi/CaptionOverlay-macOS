@@ -1,0 +1,491 @@
+﻿<Window x:Class="CaptionOverlay.App.Settings.SettingsWindow"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="clr-namespace:CaptionOverlay.App.Localization"
+        xmlns:models="clr-namespace:CaptionOverlay.App.Models"
+        xmlns:local="clr-namespace:CaptionOverlay.App.Settings"
+        xmlns:infra="clr-namespace:CaptionOverlay.App.Infrastructure"
+        Title="{l:Loc Settings_Title}"
+        Width="840" Height="720" MinWidth="660" MinHeight="500"
+        WindowStartupLocation="CenterScreen"
+        Icon="avares://CaptionOverlay/Assets/app-1024.png"
+        Background="{DynamicResource CoWindowBrush}">
+    <DockPanel>
+        <!-- Status bar -->
+        <Border DockPanel.Dock="Bottom" Padding="12,6" Background="{DynamicResource CoLayerBrush}">
+            <TextBlock Text="{Binding StatusText}" TextTrimming="CharacterEllipsis" />
+        </Border>
+
+        <TabControl x:Name="Tabs" Margin="8" Padding="12">
+            <!-- ───────────── General ───────────── -->
+            <TabItem Header="{l:Loc Tab_General}" x:Name="GeneralTab">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="0,0,16,0">
+                        <TextBlock Classes="SectionHeader" Text="{l:Loc General_Appearance}" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition />
+                                <ColumnDefinition />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Margin="0,0,8,0">
+                                <TextBlock Classes="FieldLabel" Margin="0,0,0,3" Text="{l:Loc General_UiLanguage}" />
+                                <ComboBox ItemsSource="{Binding UiLanguageChoices}" DisplayMemberBinding="{Binding Label}" SelectedValueBinding="{Binding Value}" SelectedValue="{Binding GeneralUiLanguage}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Classes="FieldLabel" Margin="0,0,0,3" Text="{l:Loc General_Theme}" />
+                                <ComboBox ItemsSource="{Binding ThemeChoices}" DisplayMemberBinding="{Binding Label}" SelectedValueBinding="{Binding Value}" SelectedValue="{Binding GeneralTheme}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock Classes="SectionHeader" Text="{l:Loc General_Startup}" />
+                        <CheckBox Content="{l:Loc General_StartWithWindows}" IsChecked="{Binding GeneralStartWithWindows}" />
+                        <Border Classes="WarningBox" IsVisible="{Binding StartupEntryWarning, Converter={StaticResource NullToCollapsed}}">
+                            <StackPanel>
+                                <TextBlock Text="{Binding StartupEntryWarning}" TextWrapping="Wrap" />
+                                <Button Content="{l:Loc General_FixStartupEntry}" Command="{Binding FixStartupEntryCommand}" HorizontalAlignment="Left" Margin="0,6,0,0" />
+                            </StackPanel>
+                        </Border>
+                        <CheckBox Content="{l:Loc General_StartListening}" IsChecked="{Binding GeneralStartListeningOnLaunch}" />
+                        <CheckBox Content="{l:Loc General_CheckForUpdates}" IsChecked="{Binding GeneralCheckForUpdates}" />
+
+                        <TextBlock Classes="SectionHeader" Text="{l:Loc General_Transcripts}" />
+                        <CheckBox Content="{l:Loc General_AutoSave}" IsChecked="{Binding TranscriptsAutoSave}" />
+                        <StackPanel Orientation="Horizontal" Margin="28,0,0,0" IsEnabled="{Binding TranscriptsAutoSave}">
+                            <CheckBox Content="{l:Loc General_Srt}" IsChecked="{Binding TranscriptsSrt}" Margin="0,0,16,0" />
+                            <CheckBox Content="{l:Loc General_Txt}" IsChecked="{Binding TranscriptsTxt}" />
+                        </StackPanel>
+                        <TextBlock Classes="FieldLabel" Text="{l:Loc General_Folder}" />
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="{l:Loc Common_Open}" Command="{Binding OpenTranscriptsFolderCommand}" Margin="6,0,0,0" />
+                            <TextBox Text="{Binding TranscriptsFolder, UpdateSourceTrigger=LostFocus}" />
+                        </DockPanel>
+                        <StackPanel IsEnabled="{Binding TranscriptsAutoSave}">
+                            <TextBlock Classes="FieldLabel" Text="{l:Loc General_Split}" />
+                            <ComboBox ItemsSource="{Binding TranscriptSplitChoices}" DisplayMemberBinding="{Binding Label}" SelectedValueBinding="{Binding Value}" SelectedValue="{Binding TranscriptsSplit}" />
+                            <StackPanel IsVisible="{Binding IsSplitAfterBreak}">
+                                <TextBlock Classes="FieldLabel" Text="{l:Loc General_SplitAfterMinutes, Value={Binding TranscriptsSplitAfterMinutes}}" />
+                                <Slider Minimum="5" Maximum="240" Value="{Binding TranscriptsSplitAfterMinutes}" IsSnapToTickEnabled="True" TickFrequency="5" />
+                            </StackPanel>
+                            <TextBlock Classes="Hint" Text="{l:Loc General_SplitHint}" />
+                        </StackPanel>
+
+                        <TextBlock Classes="SectionHeader" Text="{l:Loc Common_Diagnostics}" />
+                        <CheckBox Content="{l:Loc General_LogText}" IsChecked="{Binding GeneralLogTranscriptText}" />
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- ───────────── Audio ───────────── -->
+            <TabItem Header="{l:Loc Tab_Audio}" x:Name="AudioTab">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="0,0,16,0">
+                        <TextBlock Classes="SectionHeader" Text="{l:Loc Audio_Output}" />
+                        <TextBlock Classes="Hint" Text="{l:Loc Audio_OutputHint}" />
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="{l:Loc Common_Refresh}" Command="{Binding RefreshDevicesCommand}" Margin="6,0,0,0" />
+                            <ComboBox ItemsSource="{Binding Devices}" DisplayMemberBinding="{Binding Label}" SelectedValueBinding="{Binding Value}" SelectedValue="{Binding AudioDeviceId}" />
+                        </DockPanel>
+
+                        <TextBlock Classes="SectionHeader" Text="{l:Loc Audio_Vad}" />
+                        <CheckBox Content="{l:Loc Audio_UseVad}" IsChecked="{Binding AudioUseVad}" />
+                        <TextBlock Classes="Hint" Text="{l:Loc Audio_UseVadHint}" />
+
+                        <Expander Header="{l:Loc Common_Advanced}" Margin="0,10,0,0" HorizontalAlignment="Stretch">
+                            <StackPanel Margin="0,6,0,0">
+                                <TextBlock Classes="FieldLabel" Text="{l:Loc Audio_SpeechThreshold, Value={Binding AudioSpeechThreshold}}" />
+                                <Slider Minimum="0.2" Maximum="0.9" Value="{Binding AudioSpeechThreshold}" SmallChange="0.05" LargeChange="0.1" />
+                                <TextBlock Classes="FieldLabel" Text="{l:Loc Audio_SilenceThreshold, Value={Binding AudioSilenceThreshold}}" />
+                                <Slider Minimum="0.1" Maximum="0.8" Value="{Binding AudioSilenceThreshold}" SmallChange="0.05" LargeChange="0.1" />
+                                <TextBlock Classes="FieldLabel" Text="{l:Loc Audio_EndSilence, Value={Binding AudioEndSilenceMs}}" />
+                                <Slider Minimum="300" Maximum="1500" Value="{Binding AudioEndSilenceMs}" SmallChange="50" LargeChange="100" IsSnapToTickEnabled="True" TickFrequency="50" />
+                                <!-- The trade-off is explained in a tooltip (label, info glyph and slider) to keep the tab short. -->
+                                <StackPanel Background="Transparent" ToolTip.ShowDelay="300">
+                                    <ToolTip.Tip>
+                                        <TextBlock Text="{l:Loc Audio_MaxUtteranceTip}" TextWrapping="Wrap" MaxWidth="460" />
+                                    </ToolTip.Tip>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Classes="FieldLabel" Text="{l:Loc Audio_MaxUtterance, Value={Binding AudioMaxUtteranceSec}}" />
+                                        <TextBlock Text="ⓘ" Margin="6,10,0,3" VerticalAlignment="Center" Foreground="{DynamicResource CoTextSecondaryBrush}" />
+                                    </StackPanel>
+                                    <Slider Minimum="5" Maximum="25" Value="{Binding AudioMaxUtteranceSec}" IsSnapToTickEnabled="True" TickFrequency="1" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Expander>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- ───────────── Engine ───────────── -->
+            <TabItem Header="{l:Loc Tab_Engine}" x:Name="EngineTab">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="0,0,16,0">
+                        <TextBlock Classes="SectionHeader" Text="{l:Loc Engine_Header}" />
+                        <ComboBox ItemsSource="{Binding EngineModes}" DisplayMemberBinding="{Binding Label}" SelectedValueBinding="{Binding Value}" SelectedValue="{Binding EngineMode}" />
+
+                        <TextBlock Classes="FieldLabel" Text="{l:Loc Engine_SpokenLanguage}" />
+                        <ComboBox ItemsSource="{Binding LanguageChoices}" DisplayMemberBinding="{Binding Label}" SelectedValueBinding="{Binding Value}" SelectedValue="{Binding EngineLanguage}" />
+                        <TextBlock Classes="Hint" Text="{l:Loc Engine_SpokenLanguageHint}" />
+
+                        <StackPanel IsVisible="{Binding IsLocalMode}">
+                            <TextBlock Classes="FieldLabel" Text="{l:Loc Engine_Model}" />
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="{l:Loc Engine_ManageModels}" Click="ManageModels_OnClick" Margin="6,0,0,0" />
+                                <ComboBox ItemsSource="{Binding ModelChoices}" DisplayMemberBinding="{Binding Label}" SelectedValueBinding="{Binding Value}" SelectedValue="{Binding EngineModelId}" />
+                            </DockPanel>
+                            <CheckBox Content="{l:Loc Engine_Partials}" IsChecked="{Binding EngineEnablePartials}" Margin="0,10,0,4" />
+                            <Expander Header="{l:Loc Common_Advanced}" Margin="0,6,0,0" HorizontalAlignment="Stretch">
+                                <StackPanel Margin="0,6,0,0">
+                                    <TextBlock Classes="FieldLabel" Text="{l:Loc Engine_PartialInterval, Value={Binding EnginePartialIntervalMs}}" />
+                                    <Slider Minimum="300" Maximum="2000" Value="{Binding EnginePartialIntervalMs}" IsSnapToTickEnabled="True" TickFrequency="100" />
+                                    <TextBlock Classes="FieldLabel" Text="{l:Loc Engine_PartialModel}" />
+                                    <ComboBox ItemsSource="{Binding PartialModelChoices}" DisplayMemberBinding="{Binding Label}" SelectedValueBinding="{Binding Value}" SelectedValue="{Binding EnginePartialModelId}" />
+                                    <TextBlock Classes="Hint" Text="{l:Loc Engine_PartialModelHint}" />
+                                    <TextBlock Classes="FieldLabel" Text="{l:Loc Engine_Processor}" />
+                                    <ComboBox ItemsSource="{Binding GpuChoices}" DisplayMemberBinding="{Binding Label}" SelectedValueBinding="{Binding Value}" SelectedValue="{Binding EngineGpu}" />
+                                    <TextBlock Classes="Hint" Text="{l:Loc Engine_ProcessorHint}" />
+                                </StackPanel>
+                            </Expander>
+                        </StackPanel>
+
+                        <StackPanel IsVisible="{Binding IsApiMode}">
+                            <TextBlock Classes="Hint" Margin="0,10,0,0" Text="{l:Loc Engine_ApiHint}" />
+                            <Button Content="{l:Loc Engine_OpenApiSettings}" HorizontalAlignment="Left" Click="OpenApiTab_OnClick" Margin="0,6,0,0" />
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- ───────────── Models ───────────── -->
+            <TabItem Header="{l:Loc Tab_Models}" x:Name="ModelsTab" DataContext="{Binding Models}">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top">
+                        <TextBlock Classes="Hint" Text="{Binding HardwareText}" Margin="0" />
+                        <TextBlock Text="{Binding RecommendationText}" TextWrapping="Wrap" Margin="0,4,0,8" FontWeight="SemiBold" />
+                        <Border Classes="WarningBox" IsVisible="{Binding Message, Converter={StaticResource NullToCollapsed}}">
+                            <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
+                        </Border>
+                    </StackPanel>
+                    <Border DockPanel.Dock="Bottom" Padding="0,8,0,0">
+                        <WrapPanel Orientation="Horizontal">
+                            <TextBlock Text="{l:Loc Models_CustomName}" VerticalAlignment="Center" />
+                            <TextBox Text="{Binding CustomName}" Width="160" Margin="6,0" />
+                            <TextBlock Text="{l:Loc Models_CustomLanguage}" VerticalAlignment="Center" />
+                            <TextBox Text="{Binding CustomLanguage}" Width="50" Margin="6,0" />
+                            <Button Content="{l:Loc Models_AddFile}" Command="{Binding AddCustomModelCommand}" />
+                        </WrapPanel>
+                    </Border>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding Items}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="models:ModelItemViewModel">
+                                <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource CoDividerBrush}" Padding="4,8">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" />
+                                            <Border Classes="Badge" Background="#FF2E7D32" IsVisible="{Binding IsActive}">
+                                                <TextBlock Text="{l:Loc Models_InUse}" Foreground="White" />
+                                            </Border>
+                                            <Border Classes="Badge" Background="#FF1565C0" IsVisible="{Binding IsRecommended}">
+                                                <TextBlock Text="{l:Loc Models_Recommended}" Foreground="White" />
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBlock Classes="Hint" Text="{Binding Details}" Margin="0" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Classes="Hint" Text="{Binding Notes}" Margin="0" IsVisible="{Binding Notes, Converter={StaticResource NullToCollapsed}}" />
+                                        <ProgressBar Height="6" Margin="0,4,0,0" Maximum="1" Value="{Binding Progress, Mode=OneWay}" IsVisible="{Binding IsBusy}" />
+                                        <TextBlock Text="{Binding StateText}" Margin="0,2,0,0" />
+                                        <TextBlock Text="{Binding BenchmarkText}" Margin="0,2,0,0" IsVisible="{Binding BenchmarkText, Converter={StaticResource NullToCollapsed}}" />
+                                    </StackPanel>
+                                    <WrapPanel Grid.Column="1" VerticalAlignment="Center" Orientation="Horizontal">
+                                        <Button Content="{Binding DownloadLabel}" Command="{Binding DownloadCommand}" IsVisible="{Binding CanDownload}" Margin="4,2" MinWidth="80" />
+                                        <Button Content="{l:Loc Models_Pause}" Command="{Binding PauseCommand}" IsVisible="{Binding IsBusy}" Margin="4,2" MinWidth="80" />
+                                        <Button Content="{l:Loc Common_Cancel}" Command="{Binding CancelCommand}" IsVisible="{Binding IsBusy}" Margin="4,2" MinWidth="80" />
+                                        <Button Content="{l:Loc Models_Use}" Command="{Binding UseCommand}" IsVisible="{Binding CanUse}" Margin="4,2" MinWidth="80" />
+                                        <Button Content="{l:Loc Models_Benchmark}" Command="{Binding BenchmarkCommand}" IsVisible="{Binding CanUse}" Margin="4,2" MinWidth="80" />
+                                        <Button Content="{l:Loc Models_Delete}" Command="{Binding DeleteCommand}" IsVisible="{Binding CanUse}" Margin="4,2" MinWidth="80" />
+                                    </WrapPanel>
+                                </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    </ScrollViewer>
+                </DockPanel>
+            </TabItem>
+
+            <!-- ───────────── API ───────────── -->
+            <TabItem Header="{l:Loc Tab_Api}" x:Name="ApiTab">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="0,0,16,0">
+                        <TextBlock Classes="SectionHeader" Text="{l:Loc Api_Header}" />
+                        <TextBlock Classes="Hint" Text="{l:Loc Api_Hint}" />
+                        <TextBlock Classes="FieldLabel" Text="{l:Loc Api_Provider}" />
+                        <ComboBox ItemsSource="{Binding ApiProviders}" DisplayMemberBinding="{Binding Label}" SelectedValueBinding="{Binding Value}" SelectedValue="{Binding ApiProvider}" />
+                        <TextBlock Classes="FieldLabel" Text="{l:Loc Api_Key}" />
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="{l:Loc Api_SaveKey}" Click="SaveKey_OnClick" Margin="6,0,0,0" />
+                            <TextBox x:Name="ApiKeyBox" />
+                        </DockPanel>
+                        <TextBlock Classes="Hint" Text="{l:Loc Api_KeyHint}" />
+                        <TextBlock Classes="FieldLabel" Text="{l:Loc Api_Model}" />
+                        <DockPanel IsVisible="{Binding IsPresetProvider}">
+                            <Button DockPanel.Dock="Right" Content="{l:Loc Common_Refresh}" Command="{Binding RefreshApiModelsCommand}" Margin="6,0,0,0" />
+                            <ComboBox ItemsSource="{Binding ApiModelChoices}" DisplayMemberBinding="{Binding Label}" SelectedItem="{Binding SelectedApiModel}" />
+                        </DockPanel>
+                        <TextBox Text="{Binding ApiModel, UpdateSourceTrigger=LostFocus}" IsVisible="{Binding IsCustomProvider}" />
+                        <TextBlock Classes="Hint" Text="{Binding ModelListStatus}" IsVisible="{Binding ModelListStatus, Converter={StaticResource NullToCollapsed}}" />
+                        <TextBlock Classes="Hint" Text="{l:Loc Api_ModelsHint}" IsVisible="{Binding IsPresetProvider}" />
+                        <TextBlock Classes="FieldLabel" Text="{l:Loc Api_BaseUrl}" />
+                        <TextBox Text="{Binding ApiBaseUrl, UpdateSourceTrigger=LostFocus}" />
+                        <TextBlock Classes="Hint" Text="{l:Loc Api_SelfHostedHint}" IsVisible="{Binding IsSelfHostedProvider}" />
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <Button Content="{l:Loc Api_TestConnection}" Command="{Binding TestConnectionCommand}" />
+                            <TextBlock Text="{Binding ApiTestResult}" VerticalAlignment="Center" Margin="10,0,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <CheckBox Content="{l:Loc Api_Partials}" IsChecked="{Binding ApiEnablePartials}" Margin="0,12,0,0"
+                                  IsVisible="{Binding IsUploadModel}" />
+                        <TextBlock Classes="Hint" Margin="0,12,0,0" Text="{l:Loc Api_StreamingHint}"
+                                   IsVisible="{Binding IsHostedStreamingModel}" />
+                        <TextBlock Classes="Hint" Margin="0,12,0,0" Text="{l:Loc Api_StreamingServerHint}"
+                                   IsVisible="{Binding IsSelfHostedStreaming}" />
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- ───────────── Overlay ───────────── -->
+            <TabItem Header="{l:Loc Tab_Overlay}" x:Name="OverlayTab">
+
+                <!-- Pinned on top: which display to use and how it looks right now. Below: everything sorted by purpose (text, background,
+                     flow, making speech visible, position). A row only shows when the chosen display has it; the fine adjustments on request. -->
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top">
+                        <ListBox Classes="Segmented" SelectedIndex="{Binding OverlayModeIndex}">
+                            <ListBoxItem Content="{l:Loc Overlay_TabCaption}" />
+                            <ListBoxItem Content="{l:Loc Overlay_TabFast}" />
+                            <ListBoxItem Content="{l:Loc Overlay_TabCombined}" />
+                        </ListBox>
+                        <local:OverlayPreview Margin="0,10,0,6" />
+                    </StackPanel>
+
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="0,0,14,16" Grid.IsSharedSizeScope="True">
+
+                            <!-- Text -->
+                            <TextBlock Classes="GroupCaption" Text="{l:Loc Ov_GroupText}" Margin="14,10,0,6" />
+                            <Border Classes="Card">
+                                <local:SettingsCard>
+                                    <local:SettingRow Title="{l:Loc Ov_SizeFast}" IsVisible="{Binding IsFastOnly}">
+                                        <DockPanel>
+                                            <TextBlock Classes="ValueText" Text="{l:Loc Ov_V_Pt, Value={Binding FastStyle.FontSize}}" />
+                                            <Slider Minimum="12" Maximum="160" Value="{Binding FastStyle.FontSize}" IsSnapToTickEnabled="True" TickFrequency="1" />
+                                        </DockPanel>
+                                    </local:SettingRow>
+                                    <local:SettingRow Title="{l:Loc Ov_SizeCaption}" IsVisible="{Binding HasCaptionPart}">
+                                        <DockPanel>
+                                            <TextBlock Classes="ValueText" Text="{l:Loc Ov_V_Pt, Value={Binding CaptionStyle.FontSize}}" />
+                                            <Slider Minimum="12" Maximum="160" Value="{Binding CaptionStyle.FontSize}" IsSnapToTickEnabled="True" TickFrequency="1" />
+                                        </DockPanel>
+                                    </local:SettingRow>
+                                    <local:SettingRow Title="{l:Loc Ov_TextColor}">
+                                        <local:ColorRow Value="{Binding CommonStyle.TextColor, Mode=TwoWay}" />
+                                    </local:SettingRow>
+                                    <local:SettingRow Title="{l:Loc Ov_Font}" IsVisible="{Binding ShowOverlayDetails}">
+                                        <ComboBox ItemsSource="{Binding CommonStyle.FontFamilies}" SelectedItem="{Binding CommonStyle.FontFamily}" HorizontalAlignment="Right" MinWidth="220" />
+                                    </local:SettingRow>
+                                    <local:SettingRow Title="{l:Loc Ov_Weight}" IsVisible="{Binding ShowOverlayDetails}">
+                                        <DockPanel>
+                                            <TextBlock Classes="ValueText" Text="{Binding CommonStyle.FontWeight, Converter={StaticResource FontWeightName}}" />
+                                            <Slider Minimum="300" Maximum="900" Value="{Binding CommonStyle.FontWeight}" IsSnapToTickEnabled="True" TickFrequency="100" />
+                                        </DockPanel>
+                                    </local:SettingRow>
+                                    <local:SettingRow Title="{l:Loc Ov_Outline}" IsVisible="{Binding ShowOverlayDetails}">
+                                        <local:ColorRow Value="{Binding CommonStyle.OutlineColor, Mode=TwoWay}" />
+                                    </local:SettingRow>
+                                    <local:SettingRow Title="{l:Loc Ov_OutlineWidth}" IsVisible="{Binding ShowOverlayDetails}">
+                                        <DockPanel>
+                                            <TextBlock Classes="ValueText" Text="{l:Loc Ov_V_Px1, Value={Binding CommonStyle.OutlineThickness}}" />
+                                            <Slider Minimum="0" Maximum="6" Value="{Binding CommonStyle.OutlineThickness}" IsSnapToTickEnabled="True" TickFrequency="0.5" />
+                                        </DockPanel>
+                                    </local:SettingRow>
+                                </local:SettingsCard>
+                            </Border>
+
+                            <!-- Background -->
+                            <TextBlock Classes="GroupCaption" Text="{l:Loc Ov_GroupBackground}" />
+                            <Border Classes="Card">
+                                <local:SettingsCard>
+                                    <local:SettingRow Title="{l:Loc Ov_Background}">
+                                        <ToggleButton Theme="{StaticResource Switch}" IsChecked="{Binding CommonStyle.ShowBackground}" />
+                                    </local:SettingRow>
+                                    <local:SettingRow Title="{l:Loc Ov_BackgroundColor}" IsVisible="{Binding ShowOverlayDetails}">
+                                        <local:ColorRow Value="{Binding CommonStyle.BackgroundColor, Mode=TwoWay}" />
+                                    </local:SettingRow>
+                                    <local:SettingRow Title="{l:Loc Ov_Opacity}" IsVisible="{Binding ShowOverlayDetails}">
+                                        <DockPanel>
+                                            <TextBlock Classes="ValueText" Text="{l:Loc Ov_V_Pct, Value={Binding CommonStyle.BackgroundOpacity}}" />
+                                            <Slider Minimum="0" Maximum="1" Value="{Binding CommonStyle.BackgroundOpacity}" SmallChange="0.05" LargeChange="0.1" />
+                                        </DockPanel>
+                                    </local:SettingRow>
+                                </local:SettingsCard>
+                            </Border>
+
+                            <!-- Flow: how the words come -->
+                            <TextBlock Classes="GroupCaption" Text="{l:Loc Ov_GroupFlow}" />
+                            <Border Classes="Card">
+                                <local:SettingsCard>
+                                    <local:SettingRow Title="{l:Loc Ov_Speed}" IsVisible="{Binding HasFastPart}">
+                                        <DockPanel>
+                                            <TextBlock Classes="ValueText" Text="{l:Loc Ov_V_Wpm, Value={Binding OverlayWordsPerMinute}}" />
+                                            <Slider Minimum="100" Maximum="500" Value="{Binding OverlayWordsPerMinute}" IsSnapToTickEnabled="True" TickFrequency="10" />
+                                        </DockPanel>
+                                    </local:SettingRow>
+                                    <local:SettingRow Title="{l:Loc Ov_Group}" Subtitle="{l:Loc Ov_GroupSub}" IsVisible="{Binding HasFastPart}">
+                                        <DockPanel>
+                                            <TextBlock Classes="ValueText" Text="{l:Loc Ov_V_Num, Value={Binding OverlayWordGroupSize}}" />
+                                            <Slider Minimum="1" Maximum="5" Value="{Binding OverlayWordGroupSize}" IsSnapToTickEnabled="True" TickFrequency="1" />
+                                        </DockPanel>
+                                    </local:SettingRow>
+                                    <local:SettingRow Title="{l:Loc Ov_Lines}" IsVisible="{Binding HasCaptionPart}">
+                                        <DockPanel>
+                                            <TextBlock Classes="ValueText" Text="{l:Loc Ov_V_Num, Value={Binding OverlayLinesShown}}" />
+                                            <Slider Minimum="1" Maximum="6" Value="{Binding OverlayLinesShown}" IsSnapToTickEnabled="True" TickFrequency="1" />
+                                        </DockPanel>
+                                    </local:SettingRow>
+                                    <local:SettingRow Title="{l:Loc Ov_Animate}" Subtitle="{l:Loc Ov_AnimateSub}" IsVisible="{Binding ShowCaptionDetails}">
+                                        <ToggleButton Theme="{StaticResource Switch}" IsChecked="{Binding OverlayAnimateLines}" />
+                                    </local:SettingRow>
+                                </local:SettingsCard>
+                            </Border>
+
+                            <!-- Making speech visible: what is not in the words themselves -->
+                            <TextBlock Classes="GroupCaption" Text="{l:Loc Ov_GroupSpeech}" />
+                            <Border Classes="Card">
+                                <local:SettingsCard>
+                                    <local:SettingRow Title="{l:Loc Ov_Dock}" Subtitle="{l:Loc Ov_DockSub}" IsVisible="{Binding HasCaptionPart}">
+                                        <ToggleButton Theme="{StaticResource Switch}" IsChecked="{Binding OverlayDockPitch}" />
+                                    </local:SettingRow>
+                                    <local:SettingRow Title="{l:Loc Ov_Emphasis}" Subtitle="{l:Loc Ov_EmphasisSub}" IsVisible="{Binding HasFastPart}">
+                                        <ToggleButton Theme="{StaticResource Switch}" IsChecked="{Binding OverlayShowEmphasis}" />
+                                    </local:SettingRow>
+                                    <local:SettingRow Title="{l:Loc Ov_Sensitivity}" Subtitle="{l:Loc Ov_SensitivitySub}" IsEnabled="{Binding OverlayShowEmphasis}" IsVisible="{Binding ShowFastDetails}">
+                                        <DockPanel>
+                                            <TextBlock Classes="ValueText" Text="{l:Loc Ov_V_Pct, Value={Binding OverlayEmphasisSensitivity}}" />
+                                            <Slider Minimum="0.3" Maximum="3" Value="{Binding OverlayEmphasisSensitivity}" IsSnapToTickEnabled="True" TickFrequency="0.05" />
+                                        </DockPanel>
+                                    </local:SettingRow>
+                                    <local:SettingRow Title="{l:Loc Ov_Pauses}" Subtitle="{l:Loc Ov_PausesSub}" IsVisible="{Binding HasFastPart}">
+                                        <ToggleButton Theme="{StaticResource Switch}" IsChecked="{Binding OverlayShowPauses}" />
+                                    </local:SettingRow>
+                                    <local:SettingRow Title="{l:Loc Ov_Sounds}" Subtitle="{l:Loc Ov_SoundsSub}">
+                                        <ToggleButton Theme="{StaticResource Switch}" IsChecked="{Binding OverlayShowSoundTags}" />
+                                    </local:SettingRow>
+                                </local:SettingsCard>
+                            </Border>
+
+                            <!-- Highlighted letter (Fast Reading, fine adjustment) -->
+                            <StackPanel IsVisible="{Binding ShowFastDetails}">
+                                <TextBlock Classes="GroupCaption" Text="{l:Loc Ov_GroupPivot}" />
+                                <Border Classes="Card">
+                                    <local:SettingsCard>
+                                        <local:SettingRow Title="{l:Loc Ov_PivotColor}">
+                                            <local:ColorRow Value="{Binding OverlayPivotColor, Mode=TwoWay}" />
+                                        </local:SettingRow>
+                                        <local:SettingRow Title="{l:Loc Ov_PivotSize}">
+                                            <DockPanel>
+                                                <TextBlock Classes="ValueText" Text="{l:Loc Ov_V_Pct, Value={Binding OverlayPivotScale}}" />
+                                                <Slider Minimum="0.8" Maximum="2" Value="{Binding OverlayPivotScale}" IsSnapToTickEnabled="True" TickFrequency="0.05" />
+                                            </DockPanel>
+                                        </local:SettingRow>
+                                        <local:SettingRow Title="{l:Loc Ov_PivotSpacing}">
+                                            <DockPanel>
+                                                <TextBlock Classes="ValueText" Text="{l:Loc Ov_V_Px, Value={Binding OverlayPivotSpacing}}" />
+                                                <Slider Minimum="-10" Maximum="30" Value="{Binding OverlayPivotSpacing}" IsSnapToTickEnabled="True" TickFrequency="1" />
+                                            </DockPanel>
+                                        </local:SettingRow>
+                                    </local:SettingsCard>
+                                </Border>
+                            </StackPanel>
+
+                            <!-- Position and behaviour -->
+                            <TextBlock Classes="GroupCaption" Text="{l:Loc Ov_GroupPosition}" />
+                            <Border Classes="Card">
+                                <local:SettingsCard>
+                                    <local:SettingRow Title="{l:Loc Ov_Position}">
+                                        <Button Content="{l:Loc Overlay_MoveResize}" Command="{Binding EditOverlayPositionCommand}" HorizontalAlignment="Right" />
+                                    </local:SettingRow>
+                                    <local:SettingRow Title="{l:Loc Ov_Fade}" Subtitle="{l:Loc Ov_FadeSub}">
+                                        <DockPanel>
+                                            <TextBlock Classes="ValueText" Text="{l:Loc Ov_V_Sec, Value={Binding OverlayFadeTimeoutSec}}" />
+                                            <Slider Minimum="0" Maximum="60" Value="{Binding OverlayFadeTimeoutSec}" IsSnapToTickEnabled="True" TickFrequency="1" />
+                                        </DockPanel>
+                                    </local:SettingRow>
+                                </local:SettingsCard>
+                            </Border>
+                            <TextBlock Classes="GroupFootnote" Text="{l:Loc Overlay_FullscreenHint}" />
+
+                            <!-- Footer -->
+                            <StackPanel Orientation="Horizontal" Margin="0,22,0,0" HorizontalAlignment="Center">
+                                <ToggleButton Padding="18,6" Focusable="False" IsChecked="{Binding ShowOverlayDetails}">
+                                    <Panel>
+                                        <TextBlock Text="{l:Loc Ov_MoreSettings}" IsVisible="{Binding !ShowOverlayDetails}" />
+                                        <TextBlock Text="{l:Loc Ov_LessSettings}" IsVisible="{Binding ShowOverlayDetails}" />
+                                    </Panel>
+                                </ToggleButton>
+                                <Button Content="{l:Loc Overlay_ResetStyle}" Command="{Binding ResetOverlayStyleCommand}" Margin="8,0,0,0" Padding="18,6" />
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+            </TabItem>
+
+            <!-- ───────────── Hotkeys ───────────── -->
+            <TabItem Header="{l:Loc Tab_Hotkeys}" x:Name="HotkeysTab">
+                <StackPanel>
+                    <TextBlock Classes="SectionHeader" Text="{l:Loc Hotkeys_Header}" />
+                    <TextBlock Classes="Hint" Text="{l:Loc Hotkeys_Hint}" />
+                    <TextBlock Classes="FieldLabel" Text="{l:Loc Hotkeys_EditMode}" />
+                    <TextBox x:Name="HotkeyEditBox" Text="{Binding HotkeysToggleEditMode}" IsReadOnly="True" />
+                    <TextBlock Classes="FieldLabel" Text="{l:Loc Hotkeys_Pause}" />
+                    <TextBox x:Name="HotkeyPauseBox" Text="{Binding HotkeysPauseResume}" IsReadOnly="True" />
+                    <TextBlock Classes="FieldLabel" Text="{l:Loc Hotkeys_Clear}" />
+                    <TextBox x:Name="HotkeyClearBox" Text="{Binding HotkeysClearOverlay}" IsReadOnly="True" />
+                    <Border Classes="WarningBox" IsVisible="{Binding HotkeyErrors, Converter={StaticResource NullToCollapsed}}">
+                        <TextBlock Text="{Binding HotkeyErrors}" TextWrapping="Wrap" />
+                    </Border>
+                </StackPanel>
+            </TabItem>
+
+            <!-- ───────────── About ───────────── -->
+            <TabItem Header="{l:Loc Tab_About}" x:Name="AboutTab">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="0,0,16,0">
+                        <TextBlock Text="{Binding VersionText}" FontSize="18" FontWeight="SemiBold" />
+                        <TextBlock Classes="Hint" Text="{Binding RuntimeText}" />
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <Button Content="{l:Loc About_CheckUpdates}" Command="{Binding CheckUpdatesCommand}" />
+                            <Button Content="{l:Loc About_Releases}" Command="{Binding OpenReleasePageCommand}" Margin="8,0,0,0" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding UpdateText}" Margin="0,4,0,0" FontWeight="SemiBold" IsVisible="{Binding UpdateText, Converter={StaticResource NullToCollapsed}}" />
+
+                        <TextBlock Classes="SectionHeader" Text="{l:Loc About_Privacy}" />
+                        <TextBlock TextWrapping="Wrap" Text="{l:Loc About_PrivacyText}" />
+
+                        <TextBlock Classes="SectionHeader" Text="{l:Loc Common_Diagnostics}" />
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="{l:Loc About_OpenLogs}" Command="{Binding OpenLogsFolderCommand}" />
+                            <Button Content="{l:Loc About_ExportDiagnostics}" Command="{Binding ExportDiagnosticsCommand}" Margin="8,0,0,0" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding DiagnosticsResult}" TextWrapping="Wrap" Margin="0,6,0,0" />
+
+                        <TextBlock Classes="SectionHeader" Text="{l:Loc About_Credits}" />
+                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{l:Loc About_CreditsText}" />
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</Window>

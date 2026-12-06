@@ -1,8 +1,9 @@
 ﻿using System.Collections.ObjectModel;
 using System.Globalization;
-using System.Windows;
-using System.Windows.Media;
-using System.Windows.Threading;
+using Avalonia;
+using Avalonia.Media;
+using Avalonia.Media.Immutable;
+using Avalonia.Threading;
 using CaptionOverlay.Core.Captions;
 using CaptionOverlay.Core.Prosody;
 using CaptionOverlay.Core.Settings;
@@ -64,7 +65,7 @@ public sealed partial class OverlayViewModel : ObservableObject
     {
         _settings = settings;
         ApplyStyle(settings);
-        _fadeTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(500), DispatcherPriority.Background, (_, _) => CheckFade(), Dispatcher.CurrentDispatcher);
+        _fadeTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(500), DispatcherPriority.Background, (_, _) => CheckFade());
         _fadeTimer.Start();
     }
 
@@ -97,16 +98,16 @@ public sealed partial class OverlayViewModel : ObservableObject
     public partial FontWeight FontWeight { get; set; }
 
     [ObservableProperty]
-    public partial Brush TextBrush { get; set; } = Brushes.White;
+    public partial IBrush TextBrush { get; set; } = Brushes.White;
 
     [ObservableProperty]
-    public partial Brush OutlineBrush { get; set; } = Brushes.Black;
+    public partial IBrush OutlineBrush { get; set; } = Brushes.Black;
 
     [ObservableProperty]
     public partial double OutlineThickness { get; set; }
 
     [ObservableProperty]
-    public partial Brush BackgroundBrush { get; set; } = Brushes.Transparent;
+    public partial IBrush BackgroundBrush { get; set; } = Brushes.Transparent;
 
     [ObservableProperty]
     public partial double BackgroundOpacity { get; set; }
@@ -120,20 +121,20 @@ public sealed partial class OverlayViewModel : ObservableObject
 
     public double FrFontSize { get; private set; } = 44;
 
-    public FontWeight FrFontWeight { get; private set; } = FontWeights.SemiBold;
+    public FontWeight FrFontWeight { get; private set; } = FontWeight.SemiBold;
 
-    public Brush FrTextBrush { get; private set; } = Brushes.White;
+    public IBrush FrTextBrush { get; private set; } = Brushes.White;
 
-    public Brush FrOutlineBrush { get; private set; } = Brushes.Black;
+    public IBrush FrOutlineBrush { get; private set; } = Brushes.Black;
 
     public double FrOutlineThickness { get; private set; } = 2;
 
-    public Brush FrBackgroundBrush { get; private set; } = Brushes.Transparent;
+    public IBrush FrBackgroundBrush { get; private set; } = Brushes.Transparent;
 
-    public Brush PivotBrush { get; private set; } = Brushes.OrangeRed;
+    public IBrush PivotBrush { get; private set; } = Brushes.OrangeRed;
 
     /// <summary>Pill behind the word being read in the caption (Combined mode).</summary>
-    public Brush WordHighlightBrush { get; } = FrozenBrush(Color.FromArgb(0x55, 0xFF, 0xFF, 0xFF));
+    public IBrush WordHighlightBrush { get; } = new ImmutableSolidColorBrush(Color.FromArgb(0x55, 0xFF, 0xFF, 0xFF));
 
     /// <summary>Space around the pivot letter, see <see cref="PivotLayout.Margin"/>.</summary>
     public Thickness PivotMargin { get; private set; }
@@ -174,7 +175,7 @@ public sealed partial class OverlayViewModel : ObservableObject
         _settings = s;
         FontFamily = new FontFamily(s.FontFamily);
         FontSize = s.FontSize;
-        FontWeight = FontWeight.FromOpenTypeWeight(Math.Clamp(s.FontWeight, 100, 950));
+        FontWeight = (FontWeight)Math.Clamp(s.FontWeight, 100, 950);
         TextBrush = ParseBrush(s.TextColor, Colors.White);
         OutlineBrush = ParseBrush(s.OutlineColor, Colors.Black);
         OutlineThickness = s.OutlineThickness;
@@ -188,7 +189,7 @@ public sealed partial class OverlayViewModel : ObservableObject
         var fr = s.FastReadingStyle;
         FrFontFamily = new FontFamily(fr.FontFamily);
         FrFontSize = fr.FontSize;
-        FrFontWeight = FontWeight.FromOpenTypeWeight(Math.Clamp(fr.FontWeight, 100, 950));
+        FrFontWeight = (FontWeight)Math.Clamp(fr.FontWeight, 100, 950);
         FrTextBrush = ParseBrush(fr.TextColor, Colors.White);
         FrOutlineBrush = ParseBrush(fr.OutlineColor, Colors.Black);
         FrOutlineThickness = fr.OutlineThickness;
@@ -292,10 +293,10 @@ public sealed partial class OverlayViewModel : ObservableObject
 
     /// <summary>Colour and weight of the current word: loud words are bright and bold, quiet ones dim.</summary>
     [ObservableProperty]
-    public partial Brush WordTextBrush { get; set; } = Brushes.White;
+    public partial IBrush WordTextBrush { get; set; } = Brushes.White;
 
     [ObservableProperty]
-    public partial FontWeight WordFontWeight { get; set; } = FontWeights.SemiBold;
+    public partial FontWeight WordFontWeight { get; set; } = FontWeight.SemiBold;
 
     /// <summary>Combined mode: Fast Reading runs inside the caption lines (reading cursor, emotions in the words).</summary>
     private bool IsInline { get => _isInline; set { if (_isInline != value) { _isInline = value; ResetInline(); } } }
@@ -422,7 +423,7 @@ public sealed partial class OverlayViewModel : ObservableObject
     /// <summary>Colour and weight of the shown word from how loudly it was spoken.</summary>
     private void UpdateWordLook()
     {
-        var baseColor = FrTextBrush is SolidColorBrush solid ? solid.Color : Colors.White;
+        var baseColor = FrTextBrush is ISolidColorBrush solid ? solid.Color : Colors.White;
         WordTextBrush = WordEffects.TextBrush(baseColor, WordEmphasis);
         WordFontWeight = WordEffects.Weight(FrFontWeight, WordEmphasis);
     }
@@ -483,7 +484,7 @@ public sealed partial class OverlayViewModel : ObservableObject
 
     private void StartWordTimer(double ms)
     {
-        _wordTimer ??= new DispatcherTimer(DispatcherPriority.Normal, Dispatcher.CurrentDispatcher);
+        _wordTimer ??= new DispatcherTimer(DispatcherPriority.Normal);
         _wordTimer.Tick -= OnWordTick;
         _wordTimer.Tick += OnWordTick;
         _wordTimer.Interval = TimeSpan.FromMilliseconds(ms);
@@ -695,7 +696,7 @@ public sealed partial class OverlayViewModel : ObservableObject
             {
                 Lines.Remove(line);
             }
-        }, Dispatcher.CurrentDispatcher);
+        });
         line.RemovalTimer.Stop();
         line.RemovalTimer.Start();
     }
@@ -746,22 +747,16 @@ public sealed partial class OverlayViewModel : ObservableObject
         }
     });
 
-    internal static Brush BackgroundBrushOf(string color, double opacity)
+    internal static IBrush BackgroundBrushOf(string color, double opacity)
     {
         var c = ParseBrush(color, Colors.Black).Color;
-        c.A = (byte)Math.Round(Math.Clamp(opacity, 0, 1) * 255);
-        var brush = new SolidColorBrush(c);
-        brush.Freeze();
-        return brush;
+        return new ImmutableSolidColorBrush(Color.FromArgb((byte)Math.Round(Math.Clamp(opacity, 0, 1) * 255), c.R, c.G, c.B));
     }
 
     private void UpdateBackground()
     {
         var color = ParseBrush(_settings.BackgroundColor, Colors.Black).Color;
-        color.A = (byte)Math.Round(Math.Clamp(BackgroundOpacity, 0, 1) * 255);
-        var brush = new SolidColorBrush(color);
-        brush.Freeze();
-        BackgroundBrush = brush;
+        BackgroundBrush = new ImmutableSolidColorBrush(Color.FromArgb((byte)Math.Round(Math.Clamp(BackgroundOpacity, 0, 1) * 255), color.R, color.G, color.B));
     }
 
     private void CheckFade()
@@ -773,26 +768,6 @@ public sealed partial class OverlayViewModel : ObservableObject
         }
     }
 
-    private static Brush FrozenBrush(Color color)
-    {
-        var brush = new SolidColorBrush(color);
-        brush.Freeze();
-        return brush;
-    }
-
-    internal static SolidColorBrush ParseBrush(string? text, Color fallback)
-    {
-        Color color;
-        try
-        {
-            color = text is null ? fallback : (Color)ColorConverter.ConvertFromString(text);
-        }
-        catch (FormatException)
-        {
-            color = fallback;
-        }
-        var brush = new SolidColorBrush(color);
-        brush.Freeze();
-        return brush;
-    }
+    internal static ISolidColorBrush ParseBrush(string? text, Color fallback) =>
+        new ImmutableSolidColorBrush(text is not null && Color.TryParse(text, out var color) ? color : fallback);
 }

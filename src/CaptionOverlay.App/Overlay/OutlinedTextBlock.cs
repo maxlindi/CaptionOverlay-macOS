@@ -1,7 +1,10 @@
-﻿using System.Globalization;
-using System.Diagnostics;
-using System.Windows;
-using System.Windows.Media;
+﻿using System.Diagnostics;
+using System.Globalization;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.Media.Immutable;
+using Avalonia.Threading;
 
 namespace CaptionOverlay.App.Overlay;
 
@@ -9,80 +12,101 @@ namespace CaptionOverlay.App.Overlay;
 /// Text drawn as geometry with an outline (stroke) behind the fill, readable on any background.
 /// Wraps to the available width.
 /// </summary>
-public sealed class OutlinedTextBlock : FrameworkElement
+public sealed class OutlinedTextBlock : Control
 {
-    public static readonly DependencyProperty TextProperty = DependencyProperty.Register(nameof(Text), typeof(string), typeof(OutlinedTextBlock),
-        new FrameworkPropertyMetadata("", FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsArrange | FrameworkPropertyMetadataOptions.AffectsRender,
-            (d, e) => ((OutlinedTextBlock)d).OnTextChanged((string?)e.OldValue ?? "", (string?)e.NewValue ?? "")));
-    public static readonly DependencyProperty FadeInProperty = Register(nameof(FadeIn), typeof(bool), false, affectsMeasure: false);
-    public static readonly DependencyProperty FontFamilyProperty = Register(nameof(FontFamily), typeof(FontFamily), new FontFamily("Segoe UI"));
-    public static readonly DependencyProperty FontSizeProperty = Register(nameof(FontSize), typeof(double), 28.0);
-    public static readonly DependencyProperty FontWeightProperty = Register(nameof(FontWeight), typeof(FontWeight), FontWeights.SemiBold);
-    public static readonly DependencyProperty FontStyleProperty = Register(nameof(FontStyle), typeof(FontStyle), FontStyles.Normal);
-    public static readonly DependencyProperty FillProperty = Register(nameof(Fill), typeof(Brush), Brushes.White, affectsMeasure: false);
-    public static readonly DependencyProperty StrokeProperty = Register(nameof(Stroke), typeof(Brush), Brushes.Black, affectsMeasure: false);
-    public static readonly DependencyProperty StrokeThicknessProperty = Register(nameof(StrokeThickness), typeof(double), 2.0);
-    public static readonly DependencyProperty TextAlignmentProperty = Register(nameof(TextAlignment), typeof(TextAlignment), TextAlignment.Center);
-    public static readonly DependencyProperty NoWrapProperty = Register(nameof(NoWrap), typeof(bool), false);
-    public static readonly DependencyProperty RunsProperty = Register(nameof(Runs), typeof(IReadOnlyList<TextRunStyle>), null);
-    public static readonly DependencyProperty PivotBrushProperty = Register(nameof(PivotBrush), typeof(Brush), Brushes.OrangeRed, affectsMeasure: false);
-    public static readonly DependencyProperty HighlightBrushProperty = Register(nameof(HighlightBrush), typeof(Brush), Brushes.Transparent, affectsMeasure: false);
-
-    public static readonly DependencyProperty LetterScalesProperty = DependencyProperty.Register(nameof(LetterScales), typeof(IReadOnlyList<double>), typeof(OutlinedTextBlock),
-        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsArrange | FrameworkPropertyMetadataOptions.AffectsRender, (d, e) => ((OutlinedTextBlock)d).OnLetterScalesChanged((IReadOnlyList<double>?)e.OldValue)));
-    public static readonly DependencyProperty LetterBlendProperty = Register(nameof(LetterBlend), typeof(double), 1.0);
+    public static readonly StyledProperty<string> TextProperty = AvaloniaProperty.Register<OutlinedTextBlock, string>(nameof(Text), "");
+    public static readonly StyledProperty<bool> FadeInProperty = AvaloniaProperty.Register<OutlinedTextBlock, bool>(nameof(FadeIn));
+    public static readonly StyledProperty<FontFamily> FontFamilyProperty = AvaloniaProperty.Register<OutlinedTextBlock, FontFamily>(nameof(FontFamily), new FontFamily("Segoe UI"));
+    public static readonly StyledProperty<double> FontSizeProperty = AvaloniaProperty.Register<OutlinedTextBlock, double>(nameof(FontSize), 28.0);
+    public static readonly StyledProperty<FontWeight> FontWeightProperty = AvaloniaProperty.Register<OutlinedTextBlock, FontWeight>(nameof(FontWeight), FontWeight.SemiBold);
+    public static readonly StyledProperty<FontStyle> FontStyleProperty = AvaloniaProperty.Register<OutlinedTextBlock, FontStyle>(nameof(FontStyle), FontStyle.Normal);
+    public static readonly StyledProperty<IBrush?> FillProperty = AvaloniaProperty.Register<OutlinedTextBlock, IBrush?>(nameof(Fill), Brushes.White);
+    public static readonly StyledProperty<IBrush?> StrokeProperty = AvaloniaProperty.Register<OutlinedTextBlock, IBrush?>(nameof(Stroke), Brushes.Black);
+    public static readonly StyledProperty<double> StrokeThicknessProperty = AvaloniaProperty.Register<OutlinedTextBlock, double>(nameof(StrokeThickness), 2.0);
+    public static readonly StyledProperty<TextAlignment> TextAlignmentProperty = AvaloniaProperty.Register<OutlinedTextBlock, TextAlignment>(nameof(TextAlignment), TextAlignment.Center);
+    public static readonly StyledProperty<bool> NoWrapProperty = AvaloniaProperty.Register<OutlinedTextBlock, bool>(nameof(NoWrap));
+    public static readonly StyledProperty<IReadOnlyList<TextRunStyle>?> RunsProperty = AvaloniaProperty.Register<OutlinedTextBlock, IReadOnlyList<TextRunStyle>?>(nameof(Runs));
+    public static readonly StyledProperty<IBrush?> PivotBrushProperty = AvaloniaProperty.Register<OutlinedTextBlock, IBrush?>(nameof(PivotBrush), Brushes.OrangeRed);
+    public static readonly StyledProperty<IBrush?> HighlightBrushProperty = AvaloniaProperty.Register<OutlinedTextBlock, IBrush?>(nameof(HighlightBrush), Brushes.Transparent);
+    public static readonly StyledProperty<IReadOnlyList<double>?> LetterScalesProperty = AvaloniaProperty.Register<OutlinedTextBlock, IReadOnlyList<double>?>(nameof(LetterScales));
 
     /// <summary>Text that is new (appended or changed) fades in over this long; unchanged letters stay put.</summary>
     private static readonly long FadeTicks = Stopwatch.Frequency * 280 / 1000;
 
+    private static readonly TimeSpan LetterGlide = TimeSpan.FromMilliseconds(220);
+
     private FormattedText? _formatted;
     private double[]? _scalesFrom;
+    private double _letterBlend = 1;
+    private Anim? _glide;
     private long[] _born = [];
     private bool _fading;
+    private DispatcherTimer? _fadeTimer;
     private Geometry? _geometry;
     private Geometry? _highlight;
     private double _geometryWidth = double.NaN;
 
-    public string Text { get => (string)GetValue(TextProperty); set => SetValue(TextProperty, value); }
+    static OutlinedTextBlock()
+    {
+        AffectsMeasure<OutlinedTextBlock>(TextProperty, FontFamilyProperty, FontSizeProperty, FontWeightProperty, FontStyleProperty,
+            StrokeThicknessProperty, TextAlignmentProperty, NoWrapProperty, RunsProperty, LetterScalesProperty);
+        AffectsRender<OutlinedTextBlock>(TextProperty, FadeInProperty, FillProperty, StrokeProperty, StrokeThicknessProperty, PivotBrushProperty,
+            HighlightBrushProperty, RunsProperty, LetterScalesProperty, TextAlignmentProperty, FontFamilyProperty, FontSizeProperty,
+            FontWeightProperty, FontStyleProperty, NoWrapProperty);
+        TextProperty.Changed.AddClassHandler<OutlinedTextBlock>((o, e) => o.OnTextChanged(e.OldValue as string ?? "", e.NewValue as string ?? ""));
+        LetterScalesProperty.Changed.AddClassHandler<OutlinedTextBlock>((o, e) => o.OnLetterScalesChanged(e.OldValue as IReadOnlyList<double>));
+        FillProperty.Changed.AddClassHandler<OutlinedTextBlock>((o, _) => o.Rebuild());
+        RunsProperty.Changed.AddClassHandler<OutlinedTextBlock>((o, _) => o.Rebuild());
+        PivotBrushProperty.Changed.AddClassHandler<OutlinedTextBlock>((o, _) => o.Rebuild());
+    }
 
-    public FontFamily FontFamily { get => (FontFamily)GetValue(FontFamilyProperty); set => SetValue(FontFamilyProperty, value); }
+    public string Text { get => GetValue(TextProperty); set => SetValue(TextProperty, value); }
 
-    public double FontSize { get => (double)GetValue(FontSizeProperty); set => SetValue(FontSizeProperty, value); }
+    public FontFamily FontFamily { get => GetValue(FontFamilyProperty); set => SetValue(FontFamilyProperty, value); }
 
-    public FontWeight FontWeight { get => (FontWeight)GetValue(FontWeightProperty); set => SetValue(FontWeightProperty, value); }
+    public double FontSize { get => GetValue(FontSizeProperty); set => SetValue(FontSizeProperty, value); }
 
-    public FontStyle FontStyle { get => (FontStyle)GetValue(FontStyleProperty); set => SetValue(FontStyleProperty, value); }
+    public FontWeight FontWeight { get => GetValue(FontWeightProperty); set => SetValue(FontWeightProperty, value); }
 
-    public Brush Fill { get => (Brush)GetValue(FillProperty); set => SetValue(FillProperty, value); }
+    public FontStyle FontStyle { get => GetValue(FontStyleProperty); set => SetValue(FontStyleProperty, value); }
 
-    public Brush Stroke { get => (Brush)GetValue(StrokeProperty); set => SetValue(StrokeProperty, value); }
+    public IBrush? Fill { get => GetValue(FillProperty); set => SetValue(FillProperty, value); }
 
-    public double StrokeThickness { get => (double)GetValue(StrokeThicknessProperty); set => SetValue(StrokeThicknessProperty, value); }
+    public IBrush? Stroke { get => GetValue(StrokeProperty); set => SetValue(StrokeProperty, value); }
 
-    public TextAlignment TextAlignment { get => (TextAlignment)GetValue(TextAlignmentProperty); set => SetValue(TextAlignmentProperty, value); }
+    public double StrokeThickness { get => GetValue(StrokeThicknessProperty); set => SetValue(StrokeThicknessProperty, value); }
+
+    public TextAlignment TextAlignment { get => GetValue(TextAlignmentProperty); set => SetValue(TextAlignmentProperty, value); }
 
     /// <summary>Never wrap (single words): the text is always as wide as it is, whatever the available width.</summary>
-    public bool NoWrap { get => (bool)GetValue(NoWrapProperty); set => SetValue(NoWrapProperty, value); }
+    public bool NoWrap { get => GetValue(NoWrapProperty); set => SetValue(NoWrapProperty, value); }
 
     /// <summary>Styles of single words (Combined mode: read / current / not read yet, how loud they were spoken); null: plain text.</summary>
-    public IReadOnlyList<TextRunStyle>? Runs { get => (IReadOnlyList<TextRunStyle>?)GetValue(RunsProperty); set => SetValue(RunsProperty, value); }
+    public IReadOnlyList<TextRunStyle>? Runs { get => GetValue(RunsProperty); set => SetValue(RunsProperty, value); }
 
     /// <summary>Colour of the pivot letter of the current word.</summary>
-    public Brush PivotBrush { get => (Brush)GetValue(PivotBrushProperty); set => SetValue(PivotBrushProperty, value); }
+    public IBrush? PivotBrush { get => GetValue(PivotBrushProperty); set => SetValue(PivotBrushProperty, value); }
 
     /// <summary>Pill behind the current word.</summary>
-    public Brush HighlightBrush { get => (Brush)GetValue(HighlightBrushProperty); set => SetValue(HighlightBrushProperty, value); }
+    public IBrush? HighlightBrush { get => GetValue(HighlightBrushProperty); set => SetValue(HighlightBrushProperty, value); }
 
     /// <summary>Size factor per character of <see cref="Text"/> (Dock effect from the voice pitch); null: all letters the same size. Changes glide over instead of jumping.</summary>
-    public IReadOnlyList<double>? LetterScales { get => (IReadOnlyList<double>?)GetValue(LetterScalesProperty); set => SetValue(LetterScalesProperty, value); }
+    public IReadOnlyList<double>? LetterScales { get => GetValue(LetterScalesProperty); set => SetValue(LetterScalesProperty, value); }
 
-    /// <summary>0 = letters at the previous sizes, 1 = at <see cref="LetterScales"/> (animated).</summary>
-    public double LetterBlend { get => (double)GetValue(LetterBlendProperty); set => SetValue(LetterBlendProperty, value); }
+    /// <summary>New letters fade in softly (live captions): only what changed since the last text, so the words already read do not move or flicker.</summary>
+    public bool FadeIn { get => GetValue(FadeInProperty); set => SetValue(FadeInProperty, value); }
+
+    private void Rebuild()
+    {
+        _geometry = null;
+        InvalidateMeasure();
+        InvalidateVisual();
+    }
 
     private void OnLetterScalesChanged(IReadOnlyList<double>? old)
     {
         // Start the glide from what is on screen now.
-        double blend = LetterBlend;
+        double blend = _letterBlend;
         int n = Math.Max(old?.Count ?? 0, LetterScales?.Count ?? 0);
         var from = new double[n];
         for (int i = 0; i < n; i++)
@@ -92,9 +116,12 @@ public sealed class OutlinedTextBlock : FrameworkElement
             from[i] = a + (b - a) * blend;
         }
         _scalesFrom = from;
-        BeginAnimation(LetterBlendProperty, new System.Windows.Media.Animation.DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(220))
+        _glide?.Dispose();
+        _letterBlend = 0;
+        _glide = Anim.Run(LetterGlide, Anim.CubicOut, t =>
         {
-            EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut },
+            _letterBlend = t;
+            Rebuild();
         });
     }
 
@@ -104,8 +131,8 @@ public sealed class OutlinedTextBlock : FrameworkElement
         {
             return;
         }
-        double blend = LetterBlend;
-        for (int i = 0; i < Math.Min(to.Count, ft.Text.Length); i++)
+        double blend = _letterBlend;
+        for (int i = 0; i < Math.Min(to.Count, Text.Length); i++)
         {
             double a = _scalesFrom is not null && i < _scalesFrom.Length ? _scalesFrom[i] : 1;
             double scale = a + (to[i] - a) * blend;
@@ -115,9 +142,6 @@ public sealed class OutlinedTextBlock : FrameworkElement
             }
         }
     }
-
-    /// <summary>New letters fade in softly (live captions): only what changed since the last text, so the words already read do not move or flicker.</summary>
-    public bool FadeIn { get => (bool)GetValue(FadeInProperty); set => SetValue(FadeInProperty, value); }
 
     private void OnTextChanged(string old, string cur)
     {
@@ -159,17 +183,27 @@ public sealed class OutlinedTextBlock : FrameworkElement
         if (!_fading)
         {
             _fading = true;
-            CompositionTarget.Rendering += OnFrame;
+            _fadeTimer ??= new DispatcherTimer(TimeSpan.FromMilliseconds(16), DispatcherPriority.Render, (_, _) => OnFrame());
+            _fadeTimer.Start();
         }
     }
 
-    private void OnFrame(object? sender, EventArgs e)
+    protected override void OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        _fadeTimer?.Stop();
+        _fading = false;
+        _glide?.Dispose();
+        _letterBlend = 1;
+    }
+
+    private void OnFrame()
     {
         InvalidateVisual();
         if (_born.Length == 0 || Stopwatch.GetTimestamp() - _born.Max() > FadeTicks)
         {
             _fading = false;
-            CompositionTarget.Rendering -= OnFrame;
+            _fadeTimer?.Stop();
         }
     }
 
@@ -210,23 +244,19 @@ public sealed class OutlinedTextBlock : FrameworkElement
             _formatted.Height + 2 * pad);
     }
 
-    protected override Size ArrangeOverride(Size finalSize)
+    public override void Render(DrawingContext dc)
     {
+        double width = Bounds.Width;
         // Building the outline geometry is the expensive part: reuse it unless the text was re-measured (_geometry
-        // reset) or the width changed. Animated line moves re-arrange every frame.
-        if (_geometry is null || finalSize.Width != _geometryWidth)
+        // reset) or the width changed. Animated line moves re-render every frame.
+        if (_geometry is null || width != _geometryWidth)
         {
-            _formatted = Create(finalSize.Width);
+            _formatted = Create(width);
             var origin = new Point(StrokeThickness, StrokeThickness);
             _geometry = _formatted.BuildGeometry(origin);
             _highlight = BuildHighlight(origin);
-            _geometryWidth = finalSize.Width;
+            _geometryWidth = width;
         }
-        return finalSize;
-    }
-
-    protected override void OnRender(DrawingContext dc)
-    {
         if (_geometry is null)
         {
             return;
@@ -239,28 +269,22 @@ public sealed class OutlinedTextBlock : FrameworkElement
         {
             // Fading in: the whole text is drawn once per group of equally old letters, clipped to those letters.
             var origin = new Point(StrokeThickness, StrokeThickness);
-            Geometry? fading = null;
             foreach (var (start, length, alpha) in fades)
             {
-                if (alpha >= 1 || _formatted.BuildHighlightGeometry(origin, start, length) is not { } box)
+                if (alpha <= 0 || _formatted.BuildHighlightGeometry(origin, start, length) is not { } box)
                 {
                     continue;
                 }
-                fading = fading is null ? box : Geometry.Combine(fading, box, GeometryCombineMode.Union, null);
-                if (alpha > 0)
+                // Fully visible groups get room for the outline around single-row boxes (the clip would cut it off).
+                Geometry clip = alpha >= 1 && box.Bounds.Height < FontSize * 2.2
+                    ? new RectangleGeometry(box.Bounds.Inflate(StrokeThickness))
+                    : box;
+                using (dc.PushGeometryClip(clip))
+                using (dc.PushOpacity(alpha))
                 {
-                    dc.PushClip(box);
-                    dc.PushOpacity(alpha);
                     DrawOutlineAndFill(dc);
-                    dc.Pop();
-                    dc.Pop();
                 }
             }
-            // Everything that is fully visible: all but the fading letters (one pass, so no seams between groups).
-            var all = new RectangleGeometry(new Rect(-StrokeThickness, -StrokeThickness, ActualWidth + 2 * StrokeThickness, ActualHeight + 2 * StrokeThickness));
-            dc.PushClip(fading is null ? all : Geometry.Combine(all, fading, GeometryCombineMode.Exclude, null));
-            DrawOutlineAndFill(dc);
-            dc.Pop();
             return;
         }
         DrawOutlineAndFill(dc);
@@ -268,11 +292,11 @@ public sealed class OutlinedTextBlock : FrameworkElement
 
     private void DrawOutlineAndFill(DrawingContext dc)
     {
-        if (StrokeThickness > 0)
+        if (StrokeThickness > 0 && Stroke is not null)
         {
             // Stroke twice as wide and draw the fill on top, so the outline sits outside the glyphs.
-            var pen = new Pen(Stroke, StrokeThickness * 2) { LineJoin = PenLineJoin.Round };
-            dc.DrawGeometry(null, pen, _geometry);
+            var pen = new Pen(Stroke, StrokeThickness * 2, lineJoin: PenLineJoin.Round);
+            dc.DrawGeometry(null, pen, _geometry!);
         }
         if (Runs is { Count: > 0 } && _formatted is not null)
         {
@@ -280,7 +304,7 @@ public sealed class OutlinedTextBlock : FrameworkElement
         }
         else
         {
-            dc.DrawGeometry(Fill, null, _geometry);
+            dc.DrawGeometry(Fill, null, _geometry!);
         }
     }
 
@@ -303,10 +327,10 @@ public sealed class OutlinedTextBlock : FrameworkElement
 
     private void ApplyRuns(FormattedText ft, IReadOnlyList<TextRunStyle> runs)
     {
-        var baseColor = (Fill as SolidColorBrush)?.Color ?? Colors.White;
+        var baseColor = (Fill as ISolidColorBrush)?.Color ?? Colors.White;
         foreach (var run in runs)
         {
-            if (run.Start + run.Length > ft.Text.Length)
+            if (run.Start + run.Length > Text.Length)
             {
                 continue;
             }
@@ -318,15 +342,15 @@ public sealed class OutlinedTextBlock : FrameworkElement
             {
                 ft.SetFontWeight(weight, run.Start, run.Length);
             }
-            var color = WordEffects.TextBrush(baseColor, e) is SolidColorBrush b ? b.Color : baseColor;
+            var color = WordEffects.TextBrush(baseColor, e).Color;
             if (run.State == WordState.Unread)
             {
-                color.A = (byte)(color.A * 0.5);
+                color = Color.FromArgb((byte)(color.A * 0.5), color.R, color.G, color.B);
             }
-            ft.SetForegroundBrush(new SolidColorBrush(color), run.Start, run.Length);
-            if (run.State == WordState.Current && run.PivotIndex >= 0 && run.PivotIndex < run.Length)
+            ft.SetForegroundBrush(new ImmutableSolidColorBrush(color), run.Start, run.Length);
+            if (run.State == WordState.Current && run.PivotIndex >= 0 && run.PivotIndex < run.Length && PivotBrush is { } pivot)
             {
-                ft.SetForegroundBrush(PivotBrush, run.Start + run.PivotIndex, 1);
+                ft.SetForegroundBrush(pivot, run.Start + run.PivotIndex, 1);
             }
         }
     }
@@ -337,13 +361,12 @@ public sealed class OutlinedTextBlock : FrameworkElement
             Text ?? "",
             CultureInfo.CurrentUICulture,
             FlowDirection.LeftToRight,
-            new Typeface(FontFamily, FontStyle, FontWeight, FontStretches.Normal),
+            new Typeface(FontFamily, FontStyle, FontWeight, FontStretch.Normal),
             Math.Max(1, FontSize),
-            Fill,
-            VisualTreeHelper.GetDpi(this).PixelsPerDip)
+            Fill)
         {
             MaxTextWidth = NoWrap ? 100000 : Math.Max(1, width - 2 * StrokeThickness),
-            TextAlignment = NoWrap ? System.Windows.TextAlignment.Left : TextAlignment,
+            TextAlignment = NoWrap ? TextAlignment.Left : TextAlignment,
             Trimming = TextTrimming.None,
         };
         if (Runs is { Count: > 0 } runs)
@@ -356,10 +379,4 @@ public sealed class OutlinedTextBlock : FrameworkElement
         }
         return ft;
     }
-
-    private static DependencyProperty Register(string name, Type type, object defaultValue, bool affectsMeasure = true) =>
-        DependencyProperty.Register(name, type, typeof(OutlinedTextBlock), new FrameworkPropertyMetadata(defaultValue,
-            affectsMeasure
-                ? FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsArrange | FrameworkPropertyMetadataOptions.AffectsRender
-                : FrameworkPropertyMetadataOptions.AffectsRender));
 }

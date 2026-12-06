@@ -1,3 +1,15 @@
+# CaptionOverlay for macOS
+
+> **macOS port (Apple Silicon, macOS 13+)** of [bergi9/CaptionOverlay](https://github.com/bergi9/CaptionOverlay) (MIT).
+> All credit for the original app, pipeline and design goes to **bergi9**. This fork replaces the Windows-only parts:
+> Avalonia UI instead of WPF, a Swift/ScreenCaptureKit audio helper (system audio, a single app, or the microphone),
+> and [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) with Metal for GGUF models such as
+> NVIDIA Parakeet. **Status: written on Windows, not yet tested on a real Mac.** Build and first-start steps: see [MACOS.md](MACOS.md).
+> Bug reports from Mac users are very welcome.
+
+---
+
+(Original README below, describes the Windows version.)
 # CaptionOverlay (whisper-live-caption)
 
 Live captions for **everything your Windows PC plays**: system audio is captured via WASAPI loopback,
