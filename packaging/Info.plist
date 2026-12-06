@@ -11,7 +11,7 @@
   <key>CFBundleShortVersionString</key><string>__VERSION__</string>
   <key>CFBundleVersion</key><string>__VERSION__</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
-  <key>LSUIElement</key><true/>
+  <key>LSUIElement</key><false/>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSMicrophoneUsageDescription</key><string>CaptionOverlay can caption what you say into the microphone.</string>
   <key>NSScreenCaptureUsageDescription</key><string>CaptionOverlay captions the audio of your Mac. It never records the screen picture.</string>

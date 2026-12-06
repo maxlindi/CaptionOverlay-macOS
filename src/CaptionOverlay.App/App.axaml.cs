@@ -1,6 +1,8 @@
 using System.Globalization;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Input;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using CaptionOverlay.App.Infrastructure;
@@ -71,6 +73,7 @@ public partial class App : Application
         try
         {
             _controller = new AppController(_loggers);
+            SetUpMacIntegration();
             await _controller.InitializeAsync(autostart: desktop.Args?.Contains(StartupRegistration.AutostartArgument) == true);
         }
         catch (Exception ex)
@@ -79,5 +82,38 @@ public partial class App : Application
             Console.Error.WriteLine(Loc.Format("App_StartupFailed", ex.Message));
             desktop.Shutdown(1);
         }
+    }
+
+    /// <summary>Dock click and the app menu, so the app stays reachable if the menu bar icon is hidden (e.g. behind the notch).</summary>
+    private void SetUpMacIntegration()
+    {
+        if (!OperatingSystem.IsMacOS())
+        {
+            return;
+        }
+
+        if (this.TryGetFeature<IActivatableLifetime>() is { } activatable)
+        {
+            activatable.Activated += (_, e) =>
+            {
+                if (e.Kind == ActivationKind.Reopen)
+                {
+                    Dispatcher.UIThread.Post(() => _controller?.ShowSettings());
+                }
+            };
+        }
+
+        var settings = new NativeMenuItem(Loc.Get("Tray_Settings")) { Gesture = new KeyGesture(Key.OemComma, KeyModifiers.Meta) };
+        settings.Click += (_, _) => _controller?.ShowSettings();
+        var toggle = new NativeMenuItem(Loc.Get("Tray_StartListening"));
+        toggle.Click += async (_, _) =>
+        {
+            if (_controller is { } c)
+            {
+                await c.ToggleListeningAsync();
+            }
+        };
+        var root = new NativeMenuItem("CaptionOverlay") { Menu = new NativeMenu { settings, toggle } };
+        NativeMenu.SetMenu(this, new NativeMenu { root });
     }
 }

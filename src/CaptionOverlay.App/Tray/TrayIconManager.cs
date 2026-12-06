@@ -26,6 +26,8 @@ public sealed class TrayIconManager : IDisposable
         _icon.Clicked += (_, _) => _app.ShowSettings();
         BuildMenu();
         _icon.IsVisible = true;
+        // Attach to the application as well (the documented way); harmless if the icon already works on its own.
+        TrayIcon.SetIcons(Application.Current!, [_icon]);
     }
 
     public void SetToolTip(string text) => _icon.ToolTipText = text.Length > 120 ? text[..120] : text;
