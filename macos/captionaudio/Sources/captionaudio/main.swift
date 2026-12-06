@@ -116,6 +116,8 @@ func runStream(filterApp bundleId: String?) async {
     config.minimumFrameInterval = CMTime(value: 1, timescale: 1)
     let output = StreamOutput()
     let stream = SCStream(filter: filter, configuration: config, delegate: output)
+    activeStream = stream   // keep it alive: a local would be released when this function returns and capture would stop
+    activeOutput = output
     do {
         try stream.addStreamOutput(output, type: .audio, sampleHandlerQueue: DispatchQueue(label: "captionaudio.audio"))
         // A (tiny) video output as well: audio-only streams deliver no audio on some macOS versions.
@@ -138,6 +140,8 @@ func runStream(filterApp bundleId: String?) async {
 }
 
 var keepAlive: DispatchSourceTimer?
+var activeStream: SCStream?
+var activeOutput: StreamOutput?
 
 func runMicrophone() {
     switch AVCaptureDevice.authorizationStatus(for: .audio) {
