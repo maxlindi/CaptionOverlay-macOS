@@ -140,7 +140,7 @@ public sealed class WhisperLiveKitTranscriberTests : IAsyncDisposable
         await t.TranscribeAsync(audio[..16000], Partial(id), Ct);
         await _server.WaitForAsync(() => _server.AudioFrames >= 1);
         _server.DropAll();
-        await Task.Delay(200, Ct);
+        await Task.Delay(1000, Ct);
 
         var final = await t.TranscribeAsync(audio, Final(id), Ct);
         Ms(final).Should().BeApproximately(2000, 1, "the new session receives the whole utterance");
