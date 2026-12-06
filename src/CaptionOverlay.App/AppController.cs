@@ -158,6 +158,10 @@ public sealed partial class AppController : ObservableObject, IAsyncDisposable
         await _engineGate.WaitAsync();
         try
         {
+            if (Pipeline.IsRunning)
+            {
+                return; // a second start queued up behind the first one
+            }
             var config = BuildPipelineConfig();
             _startError = false;
             await Pipeline.StartAsync(config, BuildTranscriberFactory());
